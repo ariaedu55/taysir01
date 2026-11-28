@@ -15,4 +15,12 @@ Conserver les liens du registre de navigation. Concevoir un panneau blanc inspir
 
 - Rendu contrôlé à 320 et 390 px sur téléphone, à 768 et 1 024 px sur tablette, et en paysage à 844 × 390 px. Les commandes restent visibles et le contenu des rubriques défile dans le panneau. À 1 440 px, le menu horizontal reprend le focus après le changement de largeur.
 - Ouverture avec Entrée, ouverture des rubriques avec Espace ou Entrée, passage au lien suivant et boucle avec Tab et Maj+Tab. Fermeture avec le bouton et avec Échap, puis retour du focus sur « Menu ».
-- Depuis l’UCAD, la rubrique « Après le bac » s’affiche ouverte et le lien UCAD est indiqué comme page active. Le lien illustré ouvre l’annuaire et ferme le menu. Les fichiers PHP et JavaScript ont passé le contrôle de syntaxe.
+- Le lien illustré ouvre l’annuaire et ferme le menu. Les fichiers PHP et JavaScript ont passé le contrôle de syntaxe.
+
+## Simplification des sous-menus
+
+Modifier le registre partagé pour limiter « Après le bac » à « Universités » et « Écoles supérieures », puis retirer le lien « Rendez-vous » de « S’orienter ». Vérifier les deux menus et leurs destinations avant la publication.
+
+Les deux entrées ouvrent les annuaires existants aux adresses `/universites/` et `/formations-profesionnelles/`. « S’orienter » regroupe les liens vers les filières, les secteurs et les métiers. Les boutons de rendez-vous dans l’en-tête et au pied du menu mobile restent disponibles.
+
+Ouverture des sous-menus, libellés, cibles et accès au rendez-vous vérifiés dans Chrome à 375, 768 et 1 440 px.

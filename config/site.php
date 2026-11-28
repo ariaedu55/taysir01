@@ -36,8 +36,8 @@ return [
         ['Billet d’avion', 'Réserver votre vol et préparer le départ.', '/vente-billet-davion/'],
     ],
     'navigation' => [
-        ['Après le bac', [['Universités', '/universites/'], ['UCAD', '/ucad/'], ['Université numérique Cheikh Hamidou Kane', '/uvs/'], ['UAM', '/uamb/'], ['Université Iba Der Thiam', '/uidt/'], ['Université Gaston Berger', '/ugb/'], ['Université Alioune Diop', '/uadb/'], ['Université du Sine Saloum', '/usm/'], ['Université Assane Seck', '/uas/'], ['Formations professionnelles', '/formations-profesionnelles/'], ['Métiers', '/metiers/'], ['Conseils des anciens étudiants', '/avis-etudiants/']]],
-        ['S’orienter', [['Rendez-vous', '/rendez_vous_orientation/'], ['Quelle filière ?', '/quelle-filiere/'], ['Quel secteur ?', '/quel-secteur/'], ['Quel métier ?', '/quel-metier/']]],
+        ['Après le bac', [['Universités', '/universites/'], ['Écoles supérieures', '/formations-profesionnelles/']]],
+        ['S’orienter', [['Quelle filière ?', '/quelle-filiere/'], ['Quel secteur ?', '/quel-secteur/'], ['Quel métier ?', '/quel-metier/']]],
         ['Études à l’étranger', [['Toutes les destinations', '/destination/'], ['Témoignages', '/temoignage/'], ['Admission', '/demande-dadmission/'], ['Logement', '/demande-de-logement/'], ['Visa', '/demande-de-visa/'], ['Prise en charge', '/demande-de-prise-en-charge/'], ['Billets d’avion', '/vente-billet-davion/'], ['Réservation d’hôtel', '/reservation-hotel/'], ['Mon dossier', 'https://gaov.edutaysir.com/']]],
         ['Offres', [['Stages', '/offre_stage/'], ['Emplois', '/offre-demploie/'], ['Avis de recruteurs', '/avis-de-recruteurs/'], ['Avis de professionnels', '/avis-de-professionnels/']]],
         ['Activités', [['Parlons de voyage', '/parlons-de-voyage/'], ['Salon collégien', '/salon-collegien/'], ['Salons internationaux', '/salons-internationaux/'], ['Taysir Club Challenge', '/taysir-club-challenge/']]],

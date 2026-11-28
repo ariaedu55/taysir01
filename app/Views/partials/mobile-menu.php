@@ -7,7 +7,7 @@ $destinationsUrl = url('/destination/');
 $contactUrl = legacy_url('/contact/');
 
 $categories = [
-    'Après le bac' => ['Universités, écoles et débouchés', 'M2 9l10-5 10 5-10 5L2 9Zm4 2v5c4 3 8 3 12 0v-5m4-2v6'],
+    'Après le bac' => ['Universités et écoles supérieures', 'M2 9l10-5 10 5-10 5L2 9Zm4 2v5c4 3 8 3 12 0v-5m4-2v6'],
     'S’orienter' => ['Filières, secteurs et métiers', 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm4-14-2.5 5.5L8 16l2.5-5.5L16 8Z'],
     'Études à l’étranger' => ['Admission, visa et logement', 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM2 12h20M12 2c5 5 5 15 0 20C7 17 7 7 12 2Z'],
     'Offres' => ['Stages, emplois et conseils', 'M9 7V5h6v2M3 7h18v13H3V7Zm0 5c5 4 13 4 18 0m-9 2v3'],
