@@ -30,7 +30,9 @@ $flashes = array_filter(['ok' => Session::get('_success'), 'info' => Session::ge
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&amp;display=swap">
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/gestion.css')) ?>">
+    <?php foreach ($styles ?? [] as $sheet): ?><link rel="stylesheet" href="<?= e(asset($sheet)) ?>"><?php endforeach; ?>
     <script src="<?= e(asset('js/gestion.js')) ?>" defer></script>
+    <?php foreach ($scripts ?? [] as $script): ?><script src="<?= e(asset($script)) ?>" defer></script><?php endforeach; ?>
 </head>
 <body class="g-body">
 <a class="skip" href="#g-contenu">Aller au contenu</a>
@@ -93,6 +95,9 @@ $flashes = array_filter(['ok' => Session::get('_success'), 'info' => Session::ge
                     <kbd>Ctrl K</kbd>
                 </button>
             <?php endif; ?>
+            <a class="g-profile-link" href="<?= e(url('/gestion/profil/')) ?>"<?= $c['actif'] === 'profil' ? ' aria-current="page"' : '' ?>>
+                <?= gestion_icone('user', 18) ?> <span>Mon profil</span>
+            </a>
         </header>
 
         <main id="g-contenu" class="g-content" tabindex="-1">

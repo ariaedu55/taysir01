@@ -1363,6 +1363,8 @@ try {
     $tous = ['admin', 'secretaire', 'prospection', 'commerciale', 'conseiller', 'orientation', 'traitement', 'comptable'];
     $matrice = [
         '/gestion/' => $tous,
+        '/gestion/profil/' => $tous,
+        '/gestion/profil/modifier/' => $tous,
         '/gestion/recherche/' => $tous,
         '/gestion/dossiers/' => ['admin', 'secretaire', 'conseiller', 'orientation', 'traitement', 'comptable'],
         '/gestion/personnes/' => ['admin', 'secretaire', 'conseiller', 'orientation', 'traitement', 'comptable'],
@@ -1493,6 +1495,91 @@ try {
     /* K4 : la maquette répond 404 sans GESTION_MAQUETTE */
     $r = $nav['admin']->get('/gestion/maquette/');
     $verifier('K4', 'Maquette sans GESTION_MAQUETTE : 404', $r['code'] === 404, (string) $r['code']);
+
+    /* Profil personnel : accès, coordonnées, revalidation et rotation du mot de passe. */
+    $profilClient = '/mon-espace/profil/';
+    $profilEquipe = '/gestion/profil/';
+    $modifierClient = $profilClient . 'modifier/';
+    $verifier('Profil', 'Les deux pages exigent une connexion', $visiteur->get($profilClient)['code'] === 303
+        && $visiteur->get($profilEquipe)['code'] === 303, 'profil privé');
+    $equipeAvecProfil = true;
+    foreach (['admin', 'secretaire', 'conseillerA', 'orientation', 'traitement', 'comptable', 'commerciale', 'prospection'] as $poste) {
+        $pageProfil = $nav[$poste]->get($profilEquipe);
+        $pageEdition = $nav[$poste]->get($profilEquipe . 'modifier/');
+        $equipeAvecProfil = $equipeAvecProfil && $pageProfil['code'] === 200 && str_contains($pageProfil['body'], 'class="g-profile-link"')
+            && str_contains($pageProfil['body'], 'Modifier mon profil') && !str_contains($pageProfil['body'], 'name="current_password"')
+            && $pageEdition['code'] === 200 && str_contains($pageEdition['body'], 'name="current_password"');
+    }
+    $verifier('Profil', 'Les huit postes ont le bouton et le formulaire de profil', $equipeAvecProfil, '8 postes');
+
+    $client = $nav['client1'];
+    $pageProfil = $client->get($profilClient);
+    $verifier('Profil', 'Le profil client est dans sa navigation et les espaces restent cloisonnés',
+        $pageProfil['code'] === 200 && str_contains($pageProfil['body'], 'Mon profil')
+        && str_contains($pageProfil['body'], '<dd>client1@recette.test</dd>') && !str_contains($pageProfil['body'], 'name="current_password"')
+        && $client->get($profilEquipe)['code'] === 403 && $nav['admin']->get($modifierClient)['code'] === 403, 'client et équipe');
+    $lireCompteur = static function (string $html, string $label): ?int {
+        $motif = '~<strong>([0-9 ]+)</strong>(?:(?!</a>).)*<span>' . preg_quote($label, '~') . '</span>~s';
+        return preg_match($motif, $html, $match) ? (int) str_replace(' ', '', $match[1]) : null;
+    };
+    $demandesClient = $compter(
+        'SELECT COUNT(*) FROM service_requests WHERE (person_id IS NULL AND user_id = ?) OR person_id = (SELECT person_id FROM users WHERE id = ?)',
+        [$ids['client1'], $ids['client1']]
+    );
+    $commercialeProfil = $nav['commerciale']->get($profilEquipe)['body'];
+    $comptableProfil = $nav['comptable']->get($profilEquipe)['body'];
+    $verifier('Profil', 'Les compteurs suivent le compte et le périmètre métier',
+        $lireCompteur($pageProfil['body'], 'Mes demandes') === $demandesClient
+        && $lireCompteur($commercialeProfil, 'Prospects dans mon périmètre') !== null
+        && $lireCompteur($commercialeProfil, 'Dossiers accessibles') === null
+        && $lireCompteur($comptableProfil, 'Dossiers avec devis') === $compter('SELECT COUNT(*) FROM finance_quotes')
+        && $lireCompteur($comptableProfil, 'Prospects dans mon périmètre') === null, 'client, commerciale et comptable');
+    $champ = ['first_name' => 'Client', 'last_name' => 'Modifié', 'email' => 'client1@recette.test', 'phone' => '+221 77 111 22 33'];
+    $jetonProfil = static function (Navigateur $navigateur, string $path): string {
+        preg_match('/name="_csrf" value="([^"]+)"/', $navigateur->get($path)['body'], $matches);
+        return $matches[1] ?? '';
+    };
+    $csrfClient = $jetonProfil($client, $modifierClient);
+    $r = $client->post($modifierClient, $champ, false);
+    $verifier('Profil', 'Une sauvegarde sans CSRF est refusée', $r['code'] === 419, (string) $r['code']);
+    $r = $client->post($modifierClient, $champ + ['_csrf' => $csrfClient, 'role' => 'admin', 'id' => $ids['client2']], false);
+    $infos = $db->query('SELECT u.last_name, u.role, p.phone FROM users u JOIN people p ON p.id = u.person_id WHERE u.id = ' . (int) $ids['client1'])->fetch();
+    $verifier('Profil', 'Les coordonnées du compte courant et de sa fiche sont synchronisées', $r['code'] === 303 && $chemin($r['location']) === $profilClient
+        && $infos === ['last_name' => 'Modifié', 'role' => 'client', 'phone' => '+221 77 111 22 33'], 'rôle préservé');
+
+    $nouveauMail = ['email' => 'nouveau-client@recette.test'] + $champ;
+    $r = $client->post($modifierClient, $nouveauMail + ['_csrf' => $csrfClient], false);
+    $verifier('Profil', 'Le changement d’e-mail exige le mot de passe actuel', $r['code'] === 303
+        && $chemin($r['location']) === $modifierClient
+        && str_contains($client->get($modifierClient)['body'], 'id="champ-email_password-erreur"'), 'revalidation');
+    $r = $client->post($modifierClient, ['email' => 'client2@recette.test'] + $champ
+        + ['_csrf' => $csrfClient, 'email_password' => MOT_DE_PASSE], false);
+    $verifier('Profil', 'L’adresse d’un autre compte est refusée', $r['code'] === 303
+        && str_contains($client->get($modifierClient)['body'], 'Cette adresse e-mail est déjà utilisée.'), 'adresse unique');
+
+    $db->prepare('INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))')
+        ->execute([$ids['client1'], hash('sha256', 'jeton-recette-profil')]);
+    $r = $client->post($modifierClient, $nouveauMail + ['_csrf' => $csrfClient, 'email_password' => MOT_DE_PASSE], false);
+    $verifier('Profil', 'L’adresse peut changer après revalidation et les anciens liens sont invalidés', $r['code'] === 303
+        && $compter('SELECT COUNT(*) FROM users WHERE id = ? AND email = ?', [$ids['client1'], $nouveauMail['email']]) === 1
+        && $compter('SELECT COUNT(*) FROM password_resets WHERE user_id = ? AND used_at IS NULL', [$ids['client1']]) === 0, 'adresse mise à jour');
+
+    $passwordPath = $profilClient . 'mot-de-passe/';
+    $csrfClient = $jetonProfil($client, $modifierClient);
+    $password = 'Nouveau-mot-de-passe-27';
+    $formPassword = ['_csrf' => $csrfClient, 'password' => $password, 'password_confirmation' => $password];
+    $r = $client->post($passwordPath, $formPassword + ['current_password' => 'mot-de-passe-errone'], false);
+    $pageProfil = $client->get($modifierClient)['body'];
+    $verifier('Profil', 'Un mot de passe actuel incorrect est refusé et les secrets ne sont pas renvoyés', $r['code'] === 303
+        && str_contains($pageProfil, 'id="champ-current_password-erreur"') && !str_contains($pageProfil, $password), 'mot de passe protégé');
+    $r = $client->post($passwordPath, $formPassword + ['current_password' => MOT_DE_PASSE], false);
+    $login = $navigateur('profil-login');
+    $csrfLogin = $jetonProfil($login, '/connexion/');
+    $ancien = $login->post('/connexion/', ['_csrf' => $csrfLogin, 'email' => $nouveauMail['email'], 'password' => MOT_DE_PASSE], false);
+    $reconnexion = $login->post('/connexion/', ['_csrf' => $csrfLogin, 'email' => $nouveauMail['email'], 'password' => $password], false);
+    $verifier('Profil', 'Le nouveau mot de passe permet la connexion et l’ancien est refusé', $r['code'] === 303
+        && $chemin($ancien['location']) === '/connexion/' && $chemin($reconnexion['location']) === '/mon-espace/'
+        && $login->get($profilClient)['code'] === 200, 'nouvelle connexion');
 
     $code = array_filter($resultats, static fn (array $r): bool => !$r[2]) === [] ? 0 : 1;
 } catch (Throwable $exception) {

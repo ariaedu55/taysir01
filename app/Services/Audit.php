@@ -23,6 +23,8 @@ final class Audit
         'poste_change' => 'Changement de poste',
         'compte_desactive' => 'Compte désactivé',
         'compte_reactive' => 'Compte réactivé',
+        'profil_modifie' => 'Profil modifié',
+        'mot_de_passe_modifie' => 'Mot de passe modifié',
         'mission_attribuee' => 'Mission attribuée',
         'mission_retiree' => 'Mission retirée',
         'membre_invite' => 'Membre invité',

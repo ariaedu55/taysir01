@@ -43,8 +43,8 @@ final class PasswordController extends Controller
         Session::set('_reset_requests', array_values($sent));
 
         $user = User::findByEmail($email);
-        if ($user !== null && !empty($user['active']) && PasswordReset::recentCount((int) $user['id']) < PasswordReset::HOURLY_LIMIT) {
-            Notifier::passwordReset($user, PasswordReset::issue((int) $user['id']));
+        if ($user !== null && ($token = PasswordReset::issueForEmail((int) $user['id'], $email)) !== null) {
+            Notifier::passwordReset($user, $token);
         }
 
         // Même réponse que le compte existe ou non : la page ne révèle pas les adresses inscrites.
@@ -88,9 +88,12 @@ final class PasswordController extends Controller
             $this->back($errors, '/reinitialiser-mot-de-passe/');
         }
 
-        User::updatePassword((int) $user['id'], $password);
-        PasswordReset::consume($reset);
+        $changed = PasswordReset::apply($reset, $password);
         Session::forget(self::SESSION_KEY);
+        if (!$changed) {
+            Session::flash('_notice', 'Ce lien n’est plus valable. Demandez-en un nouveau.');
+            redirect_to('/mot-de-passe-oublie/');
+        }
         Auth::clearFailures();
         Auth::login($user);
         // Premier mot de passe d'un membre de l'équipe invité : pas d'alerte « mot de passe modifié ».

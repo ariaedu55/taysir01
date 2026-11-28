@@ -24,13 +24,36 @@ final class PasswordReset extends Model
     public static function issue(int $userId, int $minutes = self::LIFETIME_MINUTES): string
     {
         $token = bin2hex(random_bytes(32));
-        static::query('UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL', [$userId]);
+        self::revokePending($userId);
         static::query(
             'INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ? MINUTE))',
             [$userId, hash('sha256', $token), $minutes]
         );
 
         return $token;
+    }
+
+    public static function revokePending(int $userId): void
+    {
+        static::query('UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL', [$userId]);
+    }
+
+    /** Émet un lien seulement si l’adresse de récupération correspond encore au compte. */
+    public static function issueForEmail(int $userId, string $email): ?string
+    {
+        $db = static::db();
+        $db->beginTransaction();
+        try {
+            $current = static::query('SELECT email FROM users WHERE id = ? AND active = 1 FOR UPDATE', [$userId])->fetchColumn();
+            $token = is_string($current) && User::normalizeEmail($current) === User::normalizeEmail($email)
+                && self::recentCount($userId) < self::HOURLY_LIMIT ? self::issue($userId) : null;
+            $db->commit();
+
+            return $token;
+        } catch (\Throwable $exception) {
+            $db->rollBack();
+            throw $exception;
+        }
     }
 
     public static function recentCount(int $userId): int
@@ -52,10 +75,28 @@ final class PasswordReset extends Model
         return $row === false ? null : $row;
     }
 
-    /** Après le changement de mot de passe : ce jeton est utilisé, tous les autres du compte disparaissent. */
-    public static function consume(array $reset): void
+    /** Un jeton révoqué pendant une modification du compte ne peut plus réinitialiser son mot de passe. */
+    public static function apply(array $reset, string $password): bool
     {
-        static::query('UPDATE password_resets SET used_at = NOW() WHERE id = ?', [$reset['id']]);
-        static::query('DELETE FROM password_resets WHERE user_id = ? AND id <> ?', [$reset['user_id'], $reset['id']]);
+        $db = static::db();
+        $db->beginTransaction();
+        try {
+            $userId = (int) $reset['user_id'];
+            $active = static::query('SELECT active FROM users WHERE id = ? FOR UPDATE', [$userId])->fetchColumn();
+            $claimed = $active && static::query(
+                'UPDATE password_resets SET used_at = NOW() WHERE id = ? AND user_id = ? AND used_at IS NULL AND expires_at > NOW()',
+                [$reset['id'], $userId]
+            )->rowCount() === 1;
+            if ($claimed) {
+                User::updatePassword($userId, $password);
+                static::query('DELETE FROM password_resets WHERE user_id = ? AND id <> ?', [$userId, $reset['id']]);
+            }
+            $db->commit();
+
+            return $claimed;
+        } catch (\Throwable $exception) {
+            $db->rollBack();
+            throw $exception;
+        }
     }
 }

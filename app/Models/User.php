@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Model;
+use DomainException;
+use Throwable;
 
 /** Comptes de la plateforme (table users). */
 final class User extends Model
@@ -112,6 +114,72 @@ final class User extends Model
         static::query('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $id]);
     }
 
+    /** Met à jour le compte et les coordonnées de sa fiche liée dans la même transaction. */
+    public static function updateProfile(int $id, array $data, string $currentPassword): bool
+    {
+        $db = static::db();
+        $db->beginTransaction();
+        try {
+            $user = self::activeForUpdate($id);
+            $emailChanged = $data['email'] !== self::normalizeEmail($user['email']);
+            if ($emailChanged && !password_verify($currentPassword, $user['password_hash'])) {
+                throw new DomainException('Vérifiez votre mot de passe actuel pour modifier l’adresse e-mail.');
+            }
+
+            $values = [$data['first_name'], $data['last_name'], $data['email'], $data['phone']];
+            static::query(
+                'UPDATE users SET first_name = ?, last_name = ?, email = ?, phone = ?,
+                 email_verified_at = IF(?, NULL, email_verified_at) WHERE id = ?',
+                [...$values, $emailChanged ? 1 : 0, $id]
+            );
+            if ($user['role'] === 'client' && $user['person_id'] !== null) {
+                static::query(
+                    'UPDATE people SET first_name = ?, last_name = ?, email = ?, phone = ?
+                     WHERE id = ? AND merged_into IS NULL AND erased_at IS NULL',
+                    [...$values, (int) $user['person_id']]
+                );
+            }
+            if ($emailChanged) {
+                PasswordReset::revokePending($id);
+            }
+            $db->commit();
+
+            return $emailChanged;
+        } catch (Throwable $exception) {
+            $db->rollBack();
+            throw $exception;
+        }
+    }
+
+    /** Vérifie encore le mot de passe sous verrou avant de modifier le compte. */
+    public static function changePassword(int $id, string $currentPassword, string $password): void
+    {
+        $db = static::db();
+        $db->beginTransaction();
+        try {
+            $user = self::activeForUpdate($id);
+            if (!password_verify($currentPassword, $user['password_hash'])) {
+                throw new DomainException('Le mot de passe actuel est incorrect.');
+            }
+            self::updatePassword($id, $password);
+            PasswordReset::revokePending($id);
+            $db->commit();
+        } catch (Throwable $exception) {
+            $db->rollBack();
+            throw $exception;
+        }
+    }
+
+    private static function activeForUpdate(int $id): array
+    {
+        $user = static::query('SELECT * FROM users WHERE id = ? AND active = 1 FOR UPDATE', [$id])->fetch();
+        if ($user === false) {
+            throw new DomainException('Votre compte est indisponible. Reconnectez-vous.');
+        }
+
+        return $user;
+    }
+
     /**
      * Règles du mot de passe (inscription et réinitialisation) : 8 à 72 caractères (limite de bcrypt), confirmation identique.
      *
@@ -122,8 +190,11 @@ final class User extends Model
         if (strlen($password) < self::PASSWORD_MIN) {
             return ['password' => 'Le mot de passe doit contenir au moins ' . self::PASSWORD_MIN . ' caractères.'];
         }
+        if (str_contains($password, "\0")) {
+            return ['password' => 'Choisissez un mot de passe sans caractère nul.'];
+        }
         if (strlen($password) > 72) {
-            return ['password' => 'Le mot de passe ne doit pas dépasser 72 caractères.'];
+            return ['password' => 'Votre mot de passe est trop long. Choisissez-en un plus court.'];
         }
         if (!hash_equals($password, $confirmation)) {
             return ['password_confirmation' => 'Les deux mots de passe ne correspondent pas.'];

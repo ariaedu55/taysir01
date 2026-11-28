@@ -11,6 +11,11 @@ final class CaseFinance extends Model
 {
     public const METHODS = ['especes' => 'Espèces', 'wave' => 'Wave', 'orange-money' => 'Orange Money', 'virement' => 'Virement', 'autre' => 'Autre'];
 
+    public static function quoteCount(): int
+    {
+        return (int) static::query('SELECT COUNT(*) FROM finance_quotes')->fetchColumn();
+    }
+
     public static function forRequest(int $requestId): array
     {
         return [

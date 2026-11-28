@@ -32,6 +32,7 @@ use App\Controllers\HomeController;
 use App\Controllers\ArticleController;
 use App\Controllers\OrientationController;
 use App\Controllers\PasswordController;
+use App\Controllers\ProfileController;
 use App\Controllers\ServiceController;
 use App\Controllers\DemarcheController;
 use App\Controllers\UniversityController;
@@ -89,6 +90,10 @@ $router->get('/reinitialiser-mot-de-passe', [PasswordController::class, 'showRes
 $router->post('/reinitialiser-mot-de-passe', [PasswordController::class, 'reset'], ['guest']);
 $router->get('/reinitialiser-mot-de-passe/{token}', [PasswordController::class, 'open'], ['guest']);
 $router->get('/mon-espace', [ClientDashboard::class, 'index'], ['auth']);
+$router->get('/mon-espace/profil', [ProfileController::class, 'show'], ['auth', 'role:client']);
+$router->get('/mon-espace/profil/modifier', [ProfileController::class, 'edit'], ['auth', 'role:client']);
+$router->post('/mon-espace/profil/modifier', [ProfileController::class, 'update'], ['auth', 'role:client']);
+$router->post('/mon-espace/profil/mot-de-passe', [ProfileController::class, 'password'], ['auth', 'role:client']);
 // L'ancienne page WordPress « Suivre son dossier » mène désormais à l'espace client.
 $router->redirect('/suivre-son-dossier', '/mon-espace/');
 
@@ -148,6 +153,10 @@ $router->redirect('/journal-ecoles', '/formations-profesionnelles/');
 // Espace équipe (docs/gestion-phase-1.md, 1B) : chaque module est réservé aux postes de la matrice (middleware « acces »),
 // et chaque dossier ou pièce est revérifié par le filtre de périmètre dans le contrôleur.
 $router->get('/gestion', [GestionJournee::class, 'index'], ['auth', 'acces:gestion']);
+$router->get('/gestion/profil', [ProfileController::class, 'show'], ['auth', 'acces:gestion']);
+$router->get('/gestion/profil/modifier', [ProfileController::class, 'edit'], ['auth', 'acces:gestion']);
+$router->post('/gestion/profil/modifier', [ProfileController::class, 'update'], ['auth', 'acces:gestion']);
+$router->post('/gestion/profil/mot-de-passe', [ProfileController::class, 'password'], ['auth', 'acces:gestion']);
 $router->post('/gestion/taches', [GestionTaches::class, 'store'], ['auth', 'acces:gestion']);
 $router->post('/gestion/taches/{id}/etat', [GestionTaches::class, 'etat'], ['auth', 'acces:gestion']);
 $dossiers = ['auth', 'acces:dossiers'];

@@ -231,6 +231,11 @@ final class Appointment extends Model
         return static::query('SELECT * FROM appointments WHERE ' . ServiceRequest::CLIENT_SCOPE . ' ORDER BY preferred_date DESC, id DESC', [$userId, $userId])->fetchAll();
     }
 
+    public static function countForUser(int $userId): int
+    {
+        return (int) static::query('SELECT COUNT(*) FROM appointments WHERE ' . ServiceRequest::CLIENT_SCOPE, [$userId, $userId])->fetchColumn();
+    }
+
     public static function cancelForUser(string $reference, int $userId): bool
     {
         $db = static::db();

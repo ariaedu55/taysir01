@@ -4,6 +4,7 @@ $sections = [
     ['accueil', 'Mon espace', 'home', '/mon-espace/'],
     ['demandes', 'Mes demandes', 'folder', '/mon-espace/demandes/'],
     ['rendez-vous', 'Rendez-vous', 'calendar', '/mon-espace/demandes/#rdv-titre'],
+    ['profil', 'Mon profil', 'user', '/mon-espace/profil/'],
 ];
 ?>
 <!doctype html>
@@ -19,6 +20,7 @@ $sections = [
     <?php foreach (['app', 'auth', 'portal', 'gestion-client'] as $sheet): ?>
         <link rel="stylesheet" href="<?= e(asset('css/' . $sheet . '.css')) ?>">
     <?php endforeach; ?>
+    <?php foreach ($styles ?? [] as $sheet): ?><link rel="stylesheet" href="<?= e(asset($sheet)) ?>"><?php endforeach; ?>
     <?php foreach ($scripts ?? [] as $script): ?><script src="<?= e(asset($script)) ?>" defer></script><?php endforeach; ?>
 </head>
 <body class="client-workspace">

@@ -114,6 +114,12 @@ kbd { padding: .05rem .38rem; border-radius: .35rem; background: white; color: v
 .g-heading { min-width: 0; margin-right: auto; }
 .g-heading p { margin: 0; color: var(--muted); font-size: .7rem; font-weight: 600; }
 .g-heading h1 { margin: 0; overflow: hidden; font-family: var(--font-body); font-size: clamp(1.15rem, 1.5vw, 1.4rem); font-weight: 600; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.g-profile-link { display: inline-flex; flex: none; align-items: center; gap: .4rem; min-height: 44px; padding: .35rem .65rem; border-radius: var(--g-r); background: var(--g-soft); color: var(--ink); font-size: .8rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.g-profile-link:hover, .g-profile-link[aria-current="page"] { background: #eaf1ff; color: var(--btn-base); }
+.g-profile-link:hover { text-decoration: none; }
+@media (max-width: 30rem) {
+    .g-profile-link { flex-direction: column; justify-content: center; gap: .1rem; padding-inline: .4rem; font-size: .65rem; }
+}
 .g-search { display: inline-flex; align-items: center; gap: .55rem; width: min(22rem, 30vw); min-height: 2.45rem; padding: .35rem .45rem .35rem .8rem; border: 0; border-radius: var(--g-r); background: var(--g-soft); color: var(--muted); font: inherit; font-size: .82rem; text-align: left; cursor: pointer; transition: background-color .2s, box-shadow .2s; }
 .g-search span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .g-search:hover { background: white; box-shadow: 0 0 0 1px var(--g-hair), var(--g-shadow); }

@@ -210,9 +210,13 @@ final class ServiceRequest extends Model
     }
 
     /** @return array<string, int> Dossiers du périmètre par statut */
-    public static function countsScoped(array $user): array
+    public static function countsScoped(array $user, bool $assignedOnly = false): array
     {
         [$scope, $params] = \App\Services\Access::perimetre($user, 'r');
+        if ($assignedOnly) {
+            $scope .= ' AND EXISTS (SELECT 1 FROM request_assignments m WHERE m.request_id = r.id AND m.user_id = ?)';
+            $params[] = (int) $user['id'];
+        }
 
         return static::query("SELECT r.status, COUNT(*) FROM service_requests r WHERE {$scope} GROUP BY r.status", $params)->fetchAll(\PDO::FETCH_KEY_PAIR);
     }
