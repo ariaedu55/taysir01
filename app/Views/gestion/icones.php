@@ -28,6 +28,7 @@ if (!function_exists('gestion_icone')) {
             'inbox' => '<path d="M3 13l2.5-8h13L21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 13h5l1.5 3h5L16 13h5"/>',
             'upload' => '<path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
             'phone' => '<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/>',
+            'video' => '<rect x="3" y="5.5" width="12" height="13" rx="2.5"/><path d="m15 10 6-3v10l-6-3"/>',
             'chat' => '<path d="M4 5h16v11H9l-5 4Z"/>',
             'compass' => '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/>',
             'check' => '<path d="m5 12.5 4.5 4.5L19 7.5"/>',

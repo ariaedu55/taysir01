@@ -19,7 +19,7 @@ final class AppointmentController extends Controller
 {
     public function create(): void
     {
-        $motive = (string) ($_GET['motif'] ?? '');
+        $motive = is_string($_GET['motif'] ?? null) ? $_GET['motif'] : '';
         $direct = Appointment::directEnabled();
         $bookingToken = '';
         if ($direct) {
@@ -39,8 +39,8 @@ final class AppointmentController extends Controller
             'title' => 'Prendre rendez-vous',
             'description' => 'Rencontrez un conseiller Taysir en agence à Dakar ou à Ziguinchor, par téléphone, sur WhatsApp ou en visio : orientation, admission, visa, logement, voyage.',
             'canonical' => url('/rendez_vous_orientation/'),
-            'styles' => ['css/destination.css', 'css/content.css', 'css/auth.css', 'css/portal.css'],
-            'scripts' => ['js/portal.js'],
+            'styles' => ['css/auth.css', 'css/portal.css', 'css/appointment.css'],
+            'scripts' => ['js/appointment.js'],
         ]);
     }
 
