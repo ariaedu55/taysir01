@@ -220,6 +220,9 @@ $router->post('/gestion/equipe/{id}', [GestionEquipe::class, 'update'], ['auth',
 $router->get('/gestion/journal', [GestionEquipe::class, 'journal'], ['auth', 'acces:journal']);
 $router->get('/gestion/assistant', [GestionAssistant::class, 'index'], ['auth', 'acces:assistant']);
 $router->post('/gestion/assistant', [GestionAssistant::class, 'save'], ['auth', 'acces:assistant']);
+// Réglages SMTP saisis par l'administrateur (stockage privé, comme la clé de l'assistant)
+$router->get('/gestion/reglages-e-mail', [\App\Controllers\Gestion\MailSettingsController::class, 'index'], ['auth', 'acces:e-mails']);
+$router->post('/gestion/reglages-e-mail', [\App\Controllers\Gestion\MailSettingsController::class, 'save'], ['auth', 'acces:e-mails']);
 // 2C (E8, E9, N5) : modèles de procédure, administrateur seulement
 // Phase 7, lot 7A : messages de l'équipe (liens WhatsApp ou e-mail, journalisés) et leurs modèles
 $router->get('/gestion/personnes/{id}/message', [GestionMessagesEquipe::class, 'form'], $personnes);

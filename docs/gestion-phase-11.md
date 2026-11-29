@@ -42,3 +42,23 @@ Le plan détaillé sera écrit ici avant tout code :
 ## État
 
 - 28/11/2026 : phase consignée. Le modèle SMTP est prêt (`config/mail.local.example.php`). En attente des paramètres SMTP, puis des éléments pour les notifications push.
+
+## Mise à jour du 29/11/2026 — SMTP saisi dans la gestion
+
+À la demande de l’utilisateur, les paramètres SMTP ne se mettent plus dans un fichier : l’administrateur les saisit dans **Administration › Réglages e-mail** (`/gestion/reglages-e-mail/`), comme la clé de l’assistant.
+
+- **Champs :**
+  - activer l’envoi réel ;
+  - serveur, port, chiffrement (STARTTLS, SSL/TLS ou aucun) ;
+  - identifiant et mot de passe ;
+  - adresse et nom d’expédition ;
+  - boîte de l’agence ;
+  - moment de l’envoi : tout de suite, ou par la tâche planifiée.
+- **Stockage :** fichier privé `storage/secrets/smtp.json` (dossier 0700, fichier 0600), jamais versionné et gardé par le script de déploiement. Ces réglages l’emportent sur `config/mail.php` et `config/mail.local.php` (application dans `config()`).
+- **Mot de passe :** il n’est jamais réaffiché. Laisser le champ vide garde celui qui est enregistré.
+- **« Envoyer un e-mail d’essai » :** envoi immédiat à l’administrateur ; en cas d’échec, la raison exacte s’affiche.
+- **« Désactiver l’envoi réel » :** retour au journal.
+- Chaque action est journalisée (`reglages_email`), sans le mot de passe.
+- Robot : contrôle « SMTP » (hôte invalide refusé, mot de passe jamais affiché et gardé si vide, essai, désactivation, secrétaire 403) et matrice des droits ; **256/256** sur MySQL et MariaDB.
+
+L’étape 1 devient : l’administrateur saisit le SMTP dans la gestion, puis envoie un e-mail d’essai. Ensuite, j’active la tâche planifiée (si l’envoi « par la tâche planifiée » est choisi) et les rappels. Le fichier `config/mail.local.php` n’est plus nécessaire.

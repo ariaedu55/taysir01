@@ -19,7 +19,7 @@ $kinds = [
 ];
 ?>
 <?php if ($driver === 'log'): ?>
-    <p class="g-flash is-ech" role="note"><?= gestion_icone('alert', 17) ?> Mode développement : les e-mails ne partent pas, ils sont écrits dans storage/mails/.</p>
+    <p class="g-flash is-ech" role="note"><?= gestion_icone('alert', 17) ?> Envoi réel désactivé : les e-mails ne partent pas, ils sont écrits dans le journal. <a href="<?= e(url('/gestion/reglages-e-mail/')) ?>">Configurer l’envoi (SMTP)</a></p>
 <?php endif; ?>
 <div class="g-toolbar">
     <div class="g-views" role="group" aria-label="Filtrer par statut">

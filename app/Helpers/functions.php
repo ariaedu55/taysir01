@@ -24,6 +24,10 @@ function config(string $key, mixed $default = null): mixed
         $local = BASE_PATH . "/config/{$file}.local.php";
         $main = BASE_PATH . "/config/{$file}.php";
         $loaded[$file] = is_file($local) ? require $local : (is_file($main) ? require $main : []);
+        // Réglages SMTP saisis par l'administrateur : ils l'emportent sur les fichiers (App\Services\Mail\MailSettings)
+        if ($file === 'mail' && class_exists(\App\Services\Mail\MailSettings::class)) {
+            $loaded[$file] = \App\Services\Mail\MailSettings::apply($loaded[$file]);
+        }
     }
 
     $value = $loaded[$file];

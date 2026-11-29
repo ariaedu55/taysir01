@@ -1359,6 +1359,35 @@ try {
     $verifier('12', 'Pays couverts : ajouté par l’administrateur, proposé sur le site, puis retiré des listes', !in_array(false, $paysOk, true),
         implode(', ', array_keys(array_filter($paysOk, static fn (bool $ok): bool => !$ok))) ?: 'conforme');
 
+    /* Réglages SMTP saisis par l'administrateur (stockage privé, jamais réaffiché) */
+    $reglages = '/gestion/reglages-e-mail/';
+    $saisieSmtp = ['action' => 'save', 'enabled' => '1', 'host' => 'smtp.exemple.test', 'port' => '587', 'encryption' => 'tls', 'username' => 'envoi@exemple.test',
+        'password' => 'MotDePasseSmtpRecette42', 'from_address' => 'envoi@exemple.test', 'from_name' => 'Taysir recette', 'agency' => 'agence@exemple.test', 'send_immediately' => '1'];
+    $hoteInvalide = $nav['admin']->post($reglages, ['host' => 'pas un hôte!'] + $saisieSmtp);
+    $fichierSmtp = $isole . '/secrets/smtp.json';
+    $sansFichier = !is_file($fichierSmtp);
+    $enregistre = $nav['admin']->post($reglages, $saisieSmtp);
+    $pageReglages = $nav['admin']->get($reglages)['body'];
+    $nav['admin']->post($reglages, ['password' => ''] + $saisieSmtp); // vide : le mot de passe enregistré est gardé
+    $stocke = is_file($fichierSmtp) ? json_decode((string) file_get_contents($fichierSmtp), true) : [];
+    $essai = $nav['admin']->post($reglages, ['action' => 'test']);
+    $apresEssai = $nav['admin']->get($reglages)['body'];
+    $listeActive = $nav['admin']->get('/gestion/e-mails/')['body'];
+    $nav['admin']->post($reglages, ['action' => 'disable']);
+    $smtpOk = [
+        'hôte invalide refusé' => in_array($hoteInvalide['code'], [302, 303], true) && $sansFichier,
+        'enregistré' => $enregistre['code'] === 303 && ($stocke['host'] ?? '') === 'smtp.exemple.test',
+        'mot de passe jamais affiché' => !str_contains($pageReglages, 'MotDePasseSmtpRecette42') && str_contains($pageReglages, 'Envoi réel activé'),
+        'mot de passe gardé si vide' => ($stocke['password'] ?? '') === 'MotDePasseSmtpRecette42',
+        'fichier privé 0600' => PHP_OS_FAMILY === 'Windows' || (is_file($fichierSmtp) && (fileperms($fichierSmtp) & 0777) === 0600),
+        'essai envoyé' => $essai['code'] === 303 && str_contains($apresEssai, 'E-mail d’essai envoyé'),
+        'liste sans alerte' => !str_contains($listeActive, 'Envoi réel désactivé'),
+        'désactivé' => str_contains($nav['admin']->get('/gestion/e-mails/')['body'], 'Envoi réel désactivé'),
+        'secrétaire 403' => $nav['secretaire']->post($reglages, $saisieSmtp)['code'] === 403,
+    ];
+    $verifier('SMTP', 'Réglages e-mail par l’administrateur : enregistrés en privé, mot de passe jamais réaffiché, essai, désactivation', !in_array(false, $smtpOk, true),
+        implode(', ', array_keys(array_filter($smtpOk, static fn (bool $ok): bool => !$ok))) ?: 'conforme');
+
     /* Phase 9, lot 9A : matrice des droits. Attendu écrit à la main d'après le §3.5 du plan, jamais lu dans Access */
     $tous = ['admin', 'secretaire', 'prospection', 'commerciale', 'conseiller', 'orientation', 'traitement', 'comptable'];
     $matrice = [
@@ -1384,6 +1413,7 @@ try {
         '/gestion/journal/' => ['admin'],
         '/gestion/assistant/' => ['admin'],
         '/gestion/e-mails/' => ['admin'],
+        '/gestion/reglages-e-mail/' => ['admin'],
         '/gestion/modeles/' => ['admin'],
         '/gestion/modeles/nouveau/' => ['admin'],
         '/gestion/messages-modeles/' => ['admin'],

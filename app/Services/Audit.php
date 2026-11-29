@@ -38,6 +38,7 @@ final class Audit
         'export_personne' => 'Export des données d’une personne',
         'anonymisation' => 'Fiche anonymisée',
         'assistant_parametres' => 'Configuration de l’assistant modifiée',
+        'reglages_email' => 'Réglages e-mail (SMTP) modifiés ou testés',
     ];
 
     /** @param array<string, scalar|null> $detail */
