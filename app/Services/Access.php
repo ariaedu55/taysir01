@@ -60,6 +60,7 @@ final class Access
         'equipe' => ['admin'],
         'journal' => ['admin'],
         'assistant' => ['admin'],
+        'notifications-push' => ['admin'],
         'accueil-agence' => ['admin', 'secretaire'],
         'doublons' => ['admin'],
         'finance' => ['admin', 'comptable'],
@@ -145,7 +146,7 @@ final class Access
             'personnes' => 'personnes', 'recherche' => 'gestion', 'modeles' => 'modeles',
             'accueil' => 'accueil-agence', 'doublons' => 'doublons', 'finance' => 'finance', 'messages-modeles' => 'messages-modeles',
             'prospects' => 'prospects', 'pilotage' => 'pilotage', 'exports' => 'exports', 'conservation' => 'conservation',
-            'assistant' => 'assistant', 'reglages-e-mail' => 'e-mails',
+            'assistant' => 'assistant', 'reglages-e-mail' => 'e-mails', 'notifications-push' => 'notifications-push', 'notifications' => 'gestion',
         ];
 
         return $modules[$segment] ?? 'gestion';
@@ -536,6 +537,7 @@ final class Access
                 ['Durées de conservation', 'lock', '/gestion/conservation/', 'conservation'],
                 ['E-mails', 'send', '/gestion/e-mails/', 'e-mails'],
                 ['Réglages e-mail', 'send', '/gestion/reglages-e-mail/', 'e-mails'],
+                ['Notifications push', 'bell', '/gestion/notifications-push/', 'notifications-push'],
                 ['Assistant IA', 'chat', '/gestion/assistant/', 'assistant'],
             ]],
         ];

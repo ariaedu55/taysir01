@@ -39,6 +39,10 @@ final class TaskController extends EspaceController
         } catch (DomainException) {
             $this->abort(403);
         }
+        $responsable = $this->formId('assigned_to', 'Choisissez un responsable valide.') ?? (int) $me['id'];
+        if ($created) {
+            \App\Services\Evenements::tacheConfiee($title, $responsable, (int) $me['id'], $me['first_name'] . ' ' . $me['last_name']);
+        }
         Session::flash('_success', $created ? 'Tâche créée.' : 'Tâche déjà enregistrée.');
         redirect_to($this->formReturn());
     }

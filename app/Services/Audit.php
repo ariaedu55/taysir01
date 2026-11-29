@@ -39,6 +39,8 @@ final class Audit
         'anonymisation' => 'Fiche anonymisée',
         'assistant_parametres' => 'Configuration de l’assistant modifiée',
         'reglages_email' => 'Réglages e-mail (SMTP) modifiés ou testés',
+        'reglages_push' => 'Réglages des notifications push modifiés ou testés',
+        'appareil_push' => 'Appareil de notifications push activé ou retiré',
     ];
 
     /** @param array<string, scalar|null> $detail */

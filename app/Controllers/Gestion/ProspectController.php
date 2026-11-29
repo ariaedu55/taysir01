@@ -87,6 +87,9 @@ final class ProspectController extends EspaceController
         } catch (DomainException $exception) {
             $this->back(['prospection' => $exception->getMessage()], self::LIST);
         }
+        if ($count > 0 && self::number('assignee') > 0) {
+            \App\Services\Evenements::prospectsAttribues((int) self::number('assignee'), $count);
+        }
         Session::flash('_success', $count === 0 ? 'L’attribution est déjà enregistrée.' : $count . ' prospect(s) attribué(s).');
         redirect_to(self::LIST);
     }

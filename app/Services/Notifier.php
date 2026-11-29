@@ -70,6 +70,7 @@ final class Notifier
     /** Une demande est attribuée à un conseiller par un autre membre de l'équipe. */
     public static function requestAssigned(array $request, array $assignee, string $assignedBy): void
     {
+        Evenements::dossierAttribue($request, $assignee, $assignedBy);
         $service = ServiceRequest::service($request['service']);
         $name = $request['first_name'] . ' ' . $request['last_name'];
         self::queue('request-assigned', $assignee['email'], $assignee['first_name'] . ' ' . $assignee['last_name'],
@@ -105,6 +106,7 @@ final class Notifier
 
     public static function requestCreated(array $request, int $documentCount): void
     {
+        Evenements::demandeRecue($request);
         $service = ServiceRequest::service($request['service']);
         $title = $service['title'] ?? 'Demande';
         $name = $request['first_name'] . ' ' . $request['last_name'];
@@ -152,6 +154,7 @@ final class Notifier
         if (!$statusChanged && $message === '') {
             return;
         }
+        Evenements::demandeMiseAJour($request, $newStatus, $message !== '');
         $label = ServiceRequest::statusLabel($newStatus);
         $service = ServiceRequest::service($request['service']);
 
@@ -172,6 +175,7 @@ final class Notifier
 
     public static function clientReplied(array $request, string $message, int $documentCount): void
     {
+        Evenements::clientARepondu($request, $documentCount);
         $name = $request['first_name'] . ' ' . $request['last_name'];
         self::toAgency('reply-agency', 'Réponse du client sur ' . $request['reference'] . ' · ' . $name, [
             'preheader' => match ($documentCount) {
@@ -190,6 +194,7 @@ final class Notifier
 
     public static function appointmentRequested(array $appointment): void
     {
+        Evenements::rdvDemande($appointment);
         $name = $appointment['first_name'] . ' ' . $appointment['last_name'];
         $details = [
             'Référence' => $appointment['reference'],
@@ -240,6 +245,8 @@ final class Notifier
 
     public static function appointmentScheduleMail(array $appointment, ?array $previous = null, ?string $expires = null, bool $cancelled = false): void
     {
+        // Application et push d'abord : un rendez-vous sans e-mail valide est aussi notifié
+        Evenements::rdvClient($appointment, match (true) { $cancelled => 'annule', $expires !== null => 'rappel', $previous !== null => 'deplace', default => 'confirme' });
         if (!filter_var($appointment['email'], FILTER_VALIDATE_EMAIL)) {
             return;
         }
@@ -306,6 +313,7 @@ final class Notifier
      */
     public static function noteShared(int $personId): void
     {
+        Evenements::compteRendu($personId);
         $compte = \App\Core\Database::connection()->prepare("SELECT id, first_name, last_name, email FROM users WHERE person_id = ? AND role = 'client' AND active = 1 LIMIT 1");
         $compte->execute([$personId]);
         $user = $compte->fetch();
@@ -325,6 +333,9 @@ final class Notifier
 
     public static function requestDeadlineReminder(int $id, string $reference, string $date, string $expires, array $recipient): void
     {
+        if (isset($recipient['id'])) {
+            Evenements::echeanceDossier($reference, (int) $recipient['id'], $date);
+        }
         if (!filter_var($recipient['email'], FILTER_VALIDATE_EMAIL)) {
             return;
         }
@@ -340,6 +351,7 @@ final class Notifier
 
     public static function contactReceived(array $message): void
     {
+        Evenements::contactRecu($message);
         self::toClient('contact-ack', $message['email'], $message['name'], 'Nous avons bien reçu votre message', [
             'preheader' => 'Un conseiller vous répond rapidement.',
             'heading' => 'Merci pour votre message',
@@ -361,6 +373,23 @@ final class Notifier
             'quoteBy' => 'Message',
             'button' => ['Voir les messages', absolute_url('/admin/messages/?statut=nouveau')],
         ], $message['email']);
+    }
+
+    /**
+     * Rappel automatique de la surveillance (phase 11) : même gabarit que les autres e-mails ; « related » évite le
+     * doublon dans la file (une clé par rappel).
+     *
+     * @param array{email: string, first_name: string, last_name?: string} $user
+     */
+    public static function rappel(array $user, string $kind, string $subject, string $heading, array $paragraphs, string $buttonLabel, string $path, bool $agence = false): void
+    {
+        self::queue($kind, $user['email'], trim($user['first_name'] . ' ' . ($user['last_name'] ?? '')), $subject, [
+            'audience' => $agence ? 'agence' : 'client',
+            'preheader' => $paragraphs[0] ?? $heading,
+            'heading' => $heading,
+            'paragraphs' => array_merge(['Bonjour ' . $user['first_name'] . ','], $paragraphs),
+            'button' => [$buttonLabel, absolute_url($path)],
+        ], (string) config('mail.agency'), null);
     }
 
     /* ---------- Outils ---------- */

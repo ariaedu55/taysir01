@@ -17,7 +17,7 @@ $sections = [
     <title><?= e($title) ?> — Taysir Orientation Voyage</title>
     <link rel="icon" href="<?= e(asset('images/brand/logo-navy.webp')) ?>">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&amp;display=swap">
-    <?php foreach (['app', 'auth', 'portal', 'gestion-client'] as $sheet): ?>
+    <?php foreach (['app', 'auth', 'portal', 'gestion-client', 'notifications'] as $sheet): ?>
         <link rel="stylesheet" href="<?= e(asset('css/' . $sheet . '.css')) ?>">
     <?php endforeach; ?>
     <?php foreach ($styles ?? [] as $sheet): ?><link rel="stylesheet" href="<?= e(asset($sheet)) ?>"><?php endforeach; ?>
@@ -33,10 +33,13 @@ $sections = [
                     <a href="<?= e(url($path)) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?>><?= gestion_icone($icon, 18) ?><span><?= e($label) ?></span></a>
                 <?php endforeach; ?>
             </nav>
-            <form method="post" action="<?= e(url('/deconnexion/')) ?>">
-                <?= csrf_field() ?>
-                <button class="client-signout" type="submit"><?= gestion_icone('logout', 18) ?><span>Se déconnecter</span></button>
-            </form>
+            <div class="client-header-tools">
+                <?php partial('notif-bell', ['base' => '/mon-espace/notifications/']); ?>
+                <form method="post" action="<?= e(url('/deconnexion/')) ?>">
+                    <?= csrf_field() ?>
+                    <button class="client-signout" type="submit"><?= gestion_icone('logout', 18) ?><span>Se déconnecter</span></button>
+                </form>
+            </div>
         </div>
     </header>
     <?= $slot ?>

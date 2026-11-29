@@ -1,3 +1,7 @@
-# À ajouter dans la crontab de jomas après le test SMTP de bout en bout.
+# Tâches planifiées de taysir.goo-bridge.com, crontab de jomas.
+# send-mails et rappels sortent sans rien faire tant que l'envoi réel des e-mails n'est pas activé (Réglages e-mail).
+# surveillance : notifications (application + push) et rappels préventifs, actifs même sans e-mail.
 * * * * * /usr/local/apps/php84/bin/php /home/jomas/taysir/bin/send-mails.php --planifie >> /home/jomas/taysir/storage/logs/send-mails.log 2>&1
 */15 * * * * /usr/local/apps/php84/bin/php /home/jomas/taysir/bin/rappels.php --planifie >> /home/jomas/taysir/storage/logs/rappels.log 2>&1
+* * * * * /usr/local/apps/php84/bin/php /home/jomas/taysir/bin/surveillance.php --planifie >> /home/jomas/taysir/storage/logs/surveillance.log 2>&1
+*/15 * * * * /usr/local/apps/php84/bin/php /home/jomas/taysir/bin/surveillance.php --planifie --regles >> /home/jomas/taysir/storage/logs/surveillance.log 2>&1

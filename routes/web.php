@@ -220,6 +220,17 @@ $router->post('/gestion/equipe/{id}', [GestionEquipe::class, 'update'], ['auth',
 $router->get('/gestion/journal', [GestionEquipe::class, 'journal'], ['auth', 'acces:journal']);
 $router->get('/gestion/assistant', [GestionAssistant::class, 'index'], ['auth', 'acces:assistant']);
 $router->post('/gestion/assistant', [GestionAssistant::class, 'save'], ['auth', 'acces:assistant']);
+// Phase 11, étape 2 : notifications (équipe, client), appareils push et réglages Firebase (administrateur)
+$router->get('/gestion/notifications', [\App\Controllers\NotificationController::class, 'index'], ['auth', 'acces:gestion']);
+$router->post('/gestion/notifications/tout-lire', [\App\Controllers\NotificationController::class, 'readAll'], ['auth', 'acces:gestion']);
+$router->get('/gestion/notifications/{id}', [\App\Controllers\NotificationController::class, 'open'], ['auth', 'acces:gestion']);
+$router->get('/mon-espace/notifications', [\App\Controllers\NotificationController::class, 'index'], ['auth', 'role:client']);
+$router->post('/mon-espace/notifications/tout-lire', [\App\Controllers\NotificationController::class, 'readAll'], ['auth', 'role:client']);
+$router->get('/mon-espace/notifications/{id}', [\App\Controllers\NotificationController::class, 'open'], ['auth', 'role:client']);
+$router->post('/notifications/appareils', [\App\Controllers\NotificationController::class, 'register'], ['auth']);
+$router->post('/notifications/appareils/retirer', [\App\Controllers\NotificationController::class, 'unregister'], ['auth']);
+$router->get('/gestion/notifications-push', [\App\Controllers\Gestion\PushSettingsController::class, 'index'], ['auth', 'acces:notifications-push']);
+$router->post('/gestion/notifications-push', [\App\Controllers\Gestion\PushSettingsController::class, 'save'], ['auth', 'acces:notifications-push']);
 // Réglages SMTP saisis par l'administrateur (stockage privé, comme la clé de l'assistant)
 $router->get('/gestion/reglages-e-mail', [\App\Controllers\Gestion\MailSettingsController::class, 'index'], ['auth', 'acces:e-mails']);
 $router->post('/gestion/reglages-e-mail', [\App\Controllers\Gestion\MailSettingsController::class, 'save'], ['auth', 'acces:e-mails']);

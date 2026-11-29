@@ -147,6 +147,7 @@ final class DossierController extends EspaceController
                 throw new DomainException('Indiquez une date de validité minimale à venir.');
             }
             $id = RequestRequirement::add($requestId, $title, $minimum === '' ? null : $minimum);
+            \App\Services\Evenements::pieceDemandee($requestId, $title);
 
             return ['Pièce attendue ajoutée.', ['requirement_id' => $id]];
         });
@@ -190,6 +191,7 @@ final class DossierController extends EspaceController
                 throw new DomainException('La date de validité doit être aujourd’hui ou ultérieure.');
             }
             RequestRequirement::review($requestId, $requirementId, $documentId, (int) Auth::id(), $decision, $reason, $expiresOn === '' ? null : $expiresOn);
+            \App\Services\Evenements::pieceExaminee($requestId, $requirementId, $decision);
 
             return [
                 $decision === 'validee' ? 'Pièce validée.' : 'Pièce refusée.',

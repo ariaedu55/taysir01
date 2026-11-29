@@ -1359,6 +1359,82 @@ try {
     $verifier('12', 'Pays couverts : ajouté par l’administrateur, proposé sur le site, puis retiré des listes', !in_array(false, $paysOk, true),
         implode(', ', array_keys(array_filter($paysOk, static fn (bool $ok): bool => !$ok))) ?: 'conforme');
 
+    /* ---------- Phase 11, étape 2 : notifications (application, push), surveillance préventive ---------- */
+    // Réglages Firebase : compte de service de test (clé RSA générée ici), jamais réaffiché
+    // Sous Windows, OpenSSL a besoin d'un openssl.cnf pour générer une clé (celui de PHP, sinon celui de Git)
+    $optionsCle = ['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA];
+    foreach ([dirname(PHP_BINARY) . '/extras/ssl/openssl.cnf', 'C:/Program Files/Git/mingw64/etc/ssl/openssl.cnf'] as $cnf) {
+        if (PHP_OS_FAMILY === 'Windows' && is_file($cnf)) {
+            $optionsCle['config'] = $cnf;
+            break;
+        }
+    }
+    $cleTest = openssl_pkey_new($optionsCle);
+    openssl_pkey_export($cleTest, $clePrivee, null, $optionsCle);
+    $fichierCompte = $isole . '/compte-service-recette.json';
+    file_put_contents($fichierCompte, json_encode(['type' => 'service_account', 'project_id' => 'taysir-recette', 'client_email' => 'robot@taysir-recette.iam.gserviceaccount.com',
+        'private_key' => $clePrivee, 'private_key_id' => 'recette', 'token_uri' => 'https://oauth2.googleapis.com/token']));
+    $reglagesPush = $nav['admin']->post('/gestion/notifications-push/', ['action' => 'save', 'enabled' => '1', 'web_apiKey' => 'AIzaRecette', 'web_projectId' => 'taysir-recette',
+        'web_messagingSenderId' => '123456', 'web_appId' => '1:123456:web:recette', 'vapid' => str_repeat('A', 87),
+        'service_account' => new CURLFile($fichierCompte, 'application/json', 'compte.json')]);
+    $pagePush = $nav['admin']->get('/gestion/notifications-push/')['body'];
+    $espaceClient = $nav['client1']->get('/mon-espace/')['body'];
+    $pushOk = [
+        'réglages enregistrés' => $reglagesPush['code'] === 303 && str_contains($pagePush, 'robot@taysir-recette.iam.gserviceaccount.com') && str_contains($pagePush, 'Prêtes'),
+        'clé privée jamais affichée' => !str_contains($pagePush, 'PRIVATE KEY') && !str_contains($espaceClient, 'PRIVATE KEY') && !str_contains($espaceClient, 'robot@taysir-recette'),
+        'configuration publique dans l’espace' => str_contains($espaceClient, 'taysir-push-config') && str_contains($espaceClient, 'AIzaRecette'),
+        'secrétaire 403' => $nav['secretaire']->post('/gestion/notifications-push/', ['action' => 'save'])['code'] === 403,
+    ];
+    $verifier('11', 'Réglages Firebase par l’administrateur : compte de service privé, configuration publique seulement dans les pages', !in_array(false, $pushOk, true),
+        implode(', ', array_keys(array_filter($pushOk, static fn (bool $ok): bool => !$ok))) ?: 'conforme');
+
+    // Appareil du client, événement « pièce demandée » : notification, push livré après la réponse, cloche
+    $client1Id = $ids['client1'];
+    preg_match('/name="_csrf" value="([^"]+)"/', $espaceClient, $jetonEspace);
+    $appareil = $nav['client1']->post('/notifications/appareils/', ['_csrf' => $jetonEspace[1] ?? '', 'token' => 'jeton-recette-client1'], false);
+    $nav['client1']->post('/notifications/appareils/', ['_csrf' => $jetonEspace[1] ?? '', 'token' => 'invalide-ancien-appareil'], false);
+    $refEvenement = $dossierVisa['reference'] ?? $R1['ref'];
+    $nav['admin']->post('/gestion/dossiers/' . $refEvenement . '/pieces-attendues/', ['title' => 'Justificatif notifications onze']);
+    usleep(400000);
+    $notifPiece = $db->query("SELECT id, url, read_at FROM notifications WHERE user_id = {$client1Id} AND kind = 'piece-demandee' ORDER BY id DESC LIMIT 1")->fetch();
+    $journalPush = is_file($isole . '/push.log') ? (string) file_get_contents($isole . '/push.log') : '';
+    $statutPush = $notifPiece ? $db->query('SELECT status FROM push_outbox WHERE notification_id = ' . (int) $notifPiece['id'])->fetchColumn() : null;
+    $cloche = $nav['client1']->get('/mon-espace/')['body'];
+    $evenementOk = [
+        'appareil enregistré' => $appareil['code'] === 200 && (int) $db->query("SELECT COUNT(*) FROM push_devices WHERE user_id = {$client1Id}")->fetchColumn() >= 1,
+        'notification créée' => $notifPiece !== false && str_contains((string) $notifPiece['url'], '/mon-espace/demandes/'),
+        'push livré' => $statutPush === 'envoye' && str_contains($journalPush, 'Justificatif notifications onze'),
+        'jeton invalide retiré' => (int) $db->query("SELECT COUNT(*) FROM push_devices WHERE token = 'invalide-ancien-appareil'")->fetchColumn() === 0,
+        'cloche' => str_contains($cloche, 'notif-bell-count'),
+    ];
+    $verifier('11', 'Événement « pièce demandée » : notification au client, push livré, jeton invalide retiré, cloche', !in_array(false, $evenementOk, true),
+        implode(', ', array_keys(array_filter($evenementOk, static fn (bool $ok): bool => !$ok))) ?: (string) $statutPush);
+    $ouverture = $notifPiece ? $nav['client1']->get('/mon-espace/notifications/' . (int) $notifPiece['id'] . '/') : ['code' => 0, 'location' => ''];
+    $autreClient = $notifPiece ? $nav['client2']->get('/mon-espace/notifications/' . (int) $notifPiece['id'] . '/')['code'] : 0;
+    $nav['client1']->post('/mon-espace/notifications/tout-lire/', ['_csrf' => $jetonEspace[1] ?? '']);
+    $verifier('11', 'Ouvrir marque lue et mène au dossier ; refusée à un autre client ; « Tout marquer comme lu »', $ouverture['code'] === 303
+        && str_contains($chemin($ouverture['location']), '/mon-espace/demandes/') && $autreClient === 404
+        && (int) $db->query("SELECT COUNT(*) FROM notifications WHERE user_id = {$client1Id} AND read_at IS NULL")->fetchColumn() === 0
+        && $nav['client1']->get('/mon-espace/notifications/')['code'] === 200 && $nav['secretaire']->get('/gestion/notifications/')['code'] === 200, (string) $autreClient);
+
+    // Surveillance : pièce attendue depuis 4 jours → relance au client (application, push, e-mail), une seule fois
+    $db->exec("UPDATE request_requirements SET created_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 4 DAY) WHERE title = 'Justificatif notifications onze'");
+    $pieceSurveillee = (int) $db->query("SELECT id FROM request_requirements WHERE title = 'Justificatif notifications onze'")->fetchColumn();
+    $surveiller = static function () use ($php, $root, $env): int {
+        $process = proc_open([...$php, $root . '/bin/surveillance.php', '--regles'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root, $env);
+        stream_get_contents($pipes[1]);
+        stream_get_contents($pipes[2]);
+
+        return proc_close($process);
+    };
+    $premier = $surveiller();
+    $surveiller();
+    $relances = (int) $db->query("SELECT COUNT(*) FROM notifications WHERE user_id = {$client1Id} AND dedupe_key = 'piece:{$pieceSurveillee}:r1'")->fetchColumn();
+    $emailRelance = (int) $db->query("SELECT COUNT(*) FROM mail_outbox WHERE kind = 'rappel-piece-a-deposer' AND recipient = 'client1@recette.test'")->fetchColumn();
+    $verifier('11', 'Surveillance : relance J+3 d’une pièce manquante (application, push, e-mail), jamais en double', $premier === 0 && $relances === 1 && $emailRelance === 1,
+        $relances . ' notification(s), ' . $emailRelance . ' e-mail(s)');
+    unlink($fichierCompte);
+
     /* Réglages SMTP saisis par l'administrateur (stockage privé, jamais réaffiché) */
     $reglages = '/gestion/reglages-e-mail/';
     $saisieSmtp = ['action' => 'save', 'enabled' => '1', 'host' => 'smtp.exemple.test', 'port' => '587', 'encryption' => 'tls', 'username' => 'envoi@exemple.test',
@@ -1414,6 +1490,8 @@ try {
         '/gestion/assistant/' => ['admin'],
         '/gestion/e-mails/' => ['admin'],
         '/gestion/reglages-e-mail/' => ['admin'],
+        '/gestion/notifications-push/' => ['admin'],
+        '/gestion/notifications/' => $tous,
         '/gestion/modeles/' => ['admin'],
         '/gestion/modeles/nouveau/' => ['admin'],
         '/gestion/messages-modeles/' => ['admin'],

@@ -109,6 +109,7 @@ final class FinanceController extends EspaceController
                     return false;
                 }
                 Audit::log('finance_dossier', 'dossier', $locked['reference'], ['action' => $action, 'receipt' => $receipt], required: true);
+                \App\Services\Evenements::reglement((int) $locked['id'], (string) $receipt);
                 return true;
             });
         } catch (DomainException $exception) {

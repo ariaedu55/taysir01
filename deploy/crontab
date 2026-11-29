@@ -5,3 +5,6 @@
 # Toutes les minutes : envoi des e-mails en file d'attente (mail_outbox) et nouvelles tentatives.
 * * * * * /usr/bin/php /var/www/taysir/bin/send-mails.php --planifie >> /var/www/taysir/storage/logs/send-mails.log 2>&1
 */15 * * * * /usr/bin/php /var/www/taysir/bin/rappels.php --planifie >> /var/www/taysir/storage/logs/rappels.log 2>&1
+# Notifications push en attente (chaque minute) et surveillance préventive (toutes les 15 minutes).
+* * * * * /usr/bin/php /var/www/taysir/bin/surveillance.php --planifie >> /var/www/taysir/storage/logs/surveillance.log 2>&1
+*/15 * * * * /usr/bin/php /var/www/taysir/bin/surveillance.php --planifie --regles >> /var/www/taysir/storage/logs/surveillance.log 2>&1

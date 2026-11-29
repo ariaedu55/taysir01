@@ -178,6 +178,7 @@ final class RequestController extends Controller
             redirect_to($back);
         }
 
+        \App\Services\Evenements::pieceDeposee($request, $requirementId, count($files));
         Audit::log('piece_attendue_deposee', 'dossier', $request['reference'], [
             'requirement_id' => $requirementId, 'document_id' => $documentId, 'fichiers' => count($files),
         ]);
