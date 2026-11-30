@@ -33,11 +33,11 @@ final class Person extends Model
     public static function create(array $data, string $origin, ?int $createdBy, bool $toReconcile = false): array
     {
         static::query(
-            'INSERT INTO people (first_name, last_name, email, phone, profile, birth_date, timezone, agency_id, origin, to_reconcile, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO people (first_name, last_name, email, phone, profile, details, birth_date, timezone, agency_id, origin, to_reconcile, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
                 $data['first_name'], $data['last_name'], self::emailOuNull($data['email'] ?? null), ($data['phone'] ?? '') !== '' ? $data['phone'] : null,
-                $data['profile'] ?? null, $data['birth_date'] ?? null, $data['timezone'] ?? 'Africa/Dakar', $data['agency_id'] ?? null,
+                $data['profile'] ?? null, $data['details'] ?? null, $data['birth_date'] ?? null, $data['timezone'] ?? 'Africa/Dakar', $data['agency_id'] ?? null,
                 $origin, $toReconcile ? 1 : 0, $createdBy,
             ]
         );
@@ -129,11 +129,31 @@ final class Person extends Model
      *
      * @return array{0: list<array>, 1: int} Lignes de la page et total
      */
-    public static function searchScoped(array $user, ?string $q, int $page = 1, int $limit = self::PAGE): array
+    /** Vues de la liste « Liste des clients » (mini-cartes), docs/plan-refonte-gestion-2.md, étape 8. */
+    public const VUES = [
+        'compte' => 'EXISTS (SELECT 1 FROM users u WHERE u.person_id = p.id)',
+        'dossier' => "EXISTS (SELECT 1 FROM service_requests r WHERE r.person_id = p.id AND r.status NOT IN ('terminee', 'annulee'))",
+        'prospects' => "p.origin = 'prospect'",
+        'rapprocher' => 'p.to_reconcile = 1',
+    ];
+
+    /** Compteurs des mini-cartes, dans le périmètre du compte. */
+    public static function indicateurs(array $user): array
+    {
+        [$sql, $params] = Access::personnesSql($user, 'p');
+        $colonnes = ['COUNT(*) AS total'];
+        foreach (self::VUES as $cle => $condition) {
+            $colonnes[] = "COALESCE(SUM({$condition}), 0) AS `{$cle}`";
+        }
+
+        return static::query('SELECT ' . implode(', ', $colonnes) . " FROM people p WHERE p.merged_into IS NULL AND ({$sql})", $params)->fetch();
+    }
+
+    public static function searchScoped(array $user, ?string $q, int $page = 1, int $limit = self::PAGE, string $vue = ''): array
     {
         [$sql, $params] = Access::personnesSql($user, 'p');
         [$filtre, $filtreParams] = self::filtre($q);
-        $where = "WHERE p.merged_into IS NULL AND ({$sql}){$filtre}";
+        $where = "WHERE p.merged_into IS NULL AND ({$sql}){$filtre}" . (isset(self::VUES[$vue]) ? ' AND ' . self::VUES[$vue] : '');
         $all = array_merge($params, $filtreParams);
         $total = (int) static::query("SELECT COUNT(*) FROM people p {$where}", $all)->fetchColumn();
         $offset = max(0, ($page - 1) * $limit);

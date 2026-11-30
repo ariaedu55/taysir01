@@ -1,0 +1,71 @@
+/*
+ * Explorateur en cascade (docs/plan-refonte-gestion-3.md, étape 14) : tableau dans la page, puis panneaux plein écran
+ * empilés. Charte : Poppins, surfaces teintées, aucune bordure colorée ni dégradé.
+ */
+.x-outils { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .75rem; }
+.x-recherche { flex: 1 1 18rem; max-width: 30rem; }
+.x-compte { font-size: .8rem; font-weight: 600; }
+.x-table[aria-busy="true"] { opacity: .55; transition: opacity .15s; }
+.x-grille tbody tr.x-ligne { cursor: pointer; }
+.x-grille tbody tr.x-ligne:hover, .x-grille tbody tr.x-ligne:focus-visible { background: var(--t-rdv-bg); outline: none; }
+.x-grille tbody tr.x-ligne td:last-child { position: relative; padding-right: 2.4rem; }
+.x-grille tbody tr.x-ligne td:last-child::after { content: "›"; position: absolute; right: 1rem; top: 50%; transform: translateY(-52%); color: var(--muted); font-size: 1.3rem; }
+.x-grille .g-avatar .g-icon { width: 15px; height: 15px; }
+.x-bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .75rem; }
+.x-pages { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
+.x-pages [data-x="prec"] .g-icon { transform: rotate(180deg); }
+.x-pages[hidden] { display: none; }
+.x-position { font-size: .8rem; font-variant-numeric: tabular-nums; }
+.x-selection-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; padding: .5rem .7rem; border-radius: var(--g-r); background: var(--t-rdv-bg); }
+.x-selection-form .g-select { width: auto; min-width: 12rem; }
+
+/* Panneaux plein écran */
+html.x-ouvert { overflow: hidden; }
+.x-panneau { position: fixed; inset: 0; z-index: 1500; display: grid; grid-template-rows: auto 1fr; background: var(--g-bg, #f3f4f8); transform: translateX(28px); opacity: 0; transition: transform .24s cubic-bezier(.2, .8, .3, 1), opacity .2s; }
+.x-panneau.is-visible { transform: none; opacity: 1; }
+.x-tete { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .9rem; padding: .8rem clamp(1rem, 2.4vw, 2rem); background: white; box-shadow: 0 1px 0 var(--g-hair, #e8ebf1); }
+.x-titres { min-width: 0; }
+.x-titres h2 { margin: 0; font-size: clamp(1.05rem, 1rem + .4vw, 1.3rem); font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.x-ariane { display: flex; flex-wrap: wrap; gap: .25rem; font-size: .74rem; color: var(--muted, #6b7280); }
+.x-ariane span + span::before { content: "›"; margin-right: .3rem; }
+.x-ariane span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 16rem; }
+.x-fermer { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 0; border-radius: 50%; background: var(--g-soft, #f6f7fa); color: var(--ink); cursor: pointer; }
+.x-fermer:hover { background: var(--g-hair, #e8ebf1); }
+.x-retour .g-icon { width: 15px; height: 15px; }
+.x-corps { overflow-y: auto; overscroll-behavior: contain; padding: 1.2rem clamp(1rem, 2.4vw, 2rem) 2rem; }
+.x-corps > * { max-width: 90rem; margin-left: auto; margin-right: auto; }
+.x-fiche { display: grid; gap: 1rem; }
+@media (prefers-reduced-motion: reduce) { .x-panneau { transition: none; transform: none; } }
+
+/* Tablette : tableau plus serré, colonnes secondaires plus petites */
+@media (max-width: 1024px) {
+    .x-grille td, .x-grille th { padding: .7rem .65rem; font-size: .8rem; }
+    .x-recherche { max-width: none; }
+}
+
+/* Téléphone : chaque ligne devient une carte */
+@media (max-width: 640px) {
+    .x-tete { grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem; padding: .6rem .8rem; }
+    .x-retour span { display: none; }
+    .x-ariane { display: none; }
+    .x-corps { padding: .9rem .8rem 1.6rem; }
+    .x-grille thead { display: none; }
+    .x-grille, .x-grille tbody { display: block; }
+    .x-grille tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem .8rem; margin-bottom: .55rem; padding: .8rem .85rem; border-radius: var(--g-r, .85rem); background: white !important; box-shadow: var(--g-shadow); }
+    .x-grille td { display: block; padding: 0 !important; border: 0 !important; font-size: .78rem; }
+    .x-grille td.g-cell-main { grid-column: 1 / -1; }
+    .x-grille td.g-check { grid-column: 1 / -1; }
+    .x-grille td[data-label]:not(.g-cell-main)::before { content: attr(data-label); display: block; color: var(--muted); font-size: .66rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    .x-grille td.is-num { text-align: left; }
+    .x-grille tbody tr.x-ligne td:last-child::after { display: none; }
+    .x-bas { flex-direction: column; align-items: stretch; }
+    .x-pages { justify-content: space-between; margin: 0; }
+    .x-selection-form .g-select { flex: 1; }
+}
+.x-entete:empty { display: none; }
+.x-entete { margin-bottom: 1.1rem; }
+.x-intertitre { margin: 0 auto .6rem; font-size: 1rem; font-weight: 700; }
+/* Sélection et pages toujours visibles en bas du panneau */
+.x-panneau .x-bas { position: sticky; bottom: -2rem; z-index: 2; margin-bottom: -2rem; padding: .7rem 0 2rem; background: var(--g-bg, #f3f4f8); }
+/* Tablette : colonnes secondaires masquées pour garder un tableau lisible (elles restent dans la fiche) */
+@media (min-width: 641px) and (max-width: 64rem) { .x-grille .x-sec { display: none !important; } }

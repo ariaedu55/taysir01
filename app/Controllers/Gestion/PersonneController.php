@@ -23,20 +23,48 @@ use App\Services\FormInput;
  */
 final class PersonneController extends EspaceController
 {
-    public function index(): void
+    /** Lignes de la liste (recherche en temps réel, pagination AJAX), docs/plan-refonte-affichage.md. */
+    public function liste(): void
+    {
+        $this->index(true);
+    }
+
+    public function index(bool $liste = false): void
     {
         $me = Auth::user();
         $q = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 80);
         $page = max(1, (int) ($_GET['page'] ?? 1));
-        [$personnes, $total] = Person::searchScoped($me, $q, $page);
+        $vue = isset(Person::VUES[$_GET['vue'] ?? '']) ? (string) $_GET['vue'] : '';
+        [$personnes, $total] = Person::searchScoped($me, $q, $page, Person::PAGE, $vue);
+        if ($liste) {
+            require_once BASE_PATH . '/app/Views/gestion/icones.php';
+            require_once BASE_PATH . '/app/Views/gestion/outils.php';
+            header('Cache-Control: private, no-store');
+            $this->render('gestion/personnes-liste', ['personnes' => $personnes, 'total' => $total, 'pageCourante' => min($page, max(1, (int) ceil($total / Person::PAGE))), 'pages' => max(1, (int) ceil($total / Person::PAGE))], null);
+            return;
+        }
+        $peutCreer = Access::peutCreerPersonne($me);
+        $jeton = null;
+        if ($peutCreer) {
+            // Jeton du formulaire de création (modale), comme sur l'ancienne page dédiée
+            $formulaires = Session::get('creation_personnes', []);
+            $jeton = bin2hex(random_bytes(16));
+            $formulaires[$jeton] = 0;
+            Session::set('creation_personnes', array_slice($formulaires, -30, null, true));
+        }
 
-        $this->page('personnes', 'personnes', 'Personnes', [
+        $this->page('personnes', 'personnes', 'Liste des clients', [
             'personnes' => $personnes,
             'total' => $total,
             'q' => $q,
+            'vue' => $vue,
+            'indicateurs' => Person::indicateurs($me),
             'pageCourante' => $page,
             'pages' => max(1, (int) ceil($total / Person::PAGE)),
-            'peutCreer' => Access::peutCreerPersonne($me),
+            'peutCreer' => $peutCreer,
+            'jetonCreation' => $jeton,
+            'agences' => $peutCreer ? Database::connection()->query('SELECT id, name FROM agencies ORDER BY is_head DESC, name')->fetchAll() : [],
+            'origineParDefaut' => in_array('secretaire', Access::postes($me), true) ? 'visite' : 'site',
         ]);
     }
 
@@ -65,7 +93,7 @@ final class PersonneController extends EspaceController
             // N7 : jeton d'ouverture, enregistré dans la colonne UNIQUE du dossier créé
             $jeton = bin2hex(random_bytes(16));
         }
-        $this->page('personne', 'personnes', $personne['first_name'] . ' ' . $personne['last_name'], [
+        $this->page(isset($_GET['fragment']) ? 'personne-modale' : 'personne', 'personnes', $personne['first_name'] . ' ' . $personne['last_name'], [
             'personne' => $personne,
             'dossiers' => Person::dossiers($me, (int) $personne['id']),
             'rendezVous' => $peutVoirRendezVous ? Person::rendezVous($me, (int) $personne['id']) : [],
@@ -193,6 +221,7 @@ final class PersonneController extends EspaceController
             'birth_date' => FormInput::text('birth_date', 10),
             'timezone' => FormInput::text('timezone', 40),
             'agency_id' => FormInput::text('agency_id', 3),
+            'details' => \App\Services\FicheDetails::json(\App\Services\FicheDetails::lire(\App\Services\FicheDetails::CLIENT)),
         ];
         $origin = FormInput::text('origin', 20);
         $errors = [];

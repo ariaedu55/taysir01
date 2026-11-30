@@ -16,7 +16,13 @@ $kinds = [
     'appointment-reminder' => 'Rappel de rendez-vous', 'appointment-moved' => 'Rendez-vous déplacé',
     'appointment-cancelled' => 'Rendez-vous annulé', 'password-reset' => 'Mot de passe oublié', 'password-changed' => 'Mot de passe modifié',
     'staff-invitation' => 'Invitation équipe', 'request-assigned' => 'Dossier affecté', 'contact-ack' => 'Contact reçu', 'contact-agency' => 'Alerte contact',
+    'note-shared' => 'Compte rendu partagé', 'request-deadline-reminder' => 'Rappel d’échéance', 'resume-quotidien' => 'Résumé quotidien', 'essai' => 'E-mail d’essai',
+    'rappel-piece-a-deposer' => 'Rappel : pièce à déposer', 'rappel-piece-a-corriger' => 'Rappel : pièce à corriger', 'rappel-piece-expire' => 'Rappel : pièce à renouveler',
+    'rappel-attente-client' => 'Rappel : réponse attendue', 'rappel-echeance-paiement' => 'Rappel : échéance de paiement', 'rappel-paiement-retard' => 'Rappel : paiement en retard',
 ];
+// Libellé lisible pour un type inconnu ; la clé technique de regroupement (« resume:2:… ») n'est pas affichée, seule une référence de dossier l'est
+$libelleType = static fn (string $k): string => $kinds[$k] ?? ucfirst(str_replace('-', ' ', $k));
+$reference = static fn (?string $r): string => $r !== null && preg_match('/\b(TAY|RDV)-[0-9A-Z-]+/', $r, $m) ? $m[0] : '';
 ?>
 <?php if ($driver === 'log'): ?>
     <p class="g-flash is-ech" role="note"><?= gestion_icone('alert', 17) ?> Envoi réel désactivé : les e-mails ne partent pas, ils sont écrits dans le journal. <a href="<?= e(url('/gestion/reglages-e-mail/')) ?>">Configurer l’envoi (SMTP)</a></p>
@@ -40,7 +46,7 @@ $kinds = [
                 <?php foreach ($mails as $mail): ?>
                     <tr>
                         <td><?= e(g_date($mail['created_at'], true)) ?></td>
-                        <td class="g-cell-main"><strong><?= e($kinds[$mail['kind']] ?? $mail['kind']) ?></strong><?php if ($mail['related']): ?><span><?= e($mail['related']) ?></span><?php endif; ?></td>
+                        <td class="g-cell-main"><strong><?= e($libelleType((string) $mail['kind'])) ?></strong><?php if ($reference($mail['related']) !== ''): ?><span><?= e($reference($mail['related'])) ?></span><?php endif; ?></td>
                         <td data-label="À"><?= e($mail['recipient']) ?></td>
                         <td data-label="Objet"><?= e($mail['subject']) ?><?php if ($mail['last_error'] && $mail['status'] !== 'envoye'): ?><br><small class="g-muted"><?= e($mail['last_error']) ?> (<?= (int) $mail['attempts'] ?> essai<?= $mail['attempts'] > 1 ? 's' : '' ?>)</small><?php endif; ?></td>
                         <td><?= g_badge(MailOutbox::STATUSES[$mail['status']][0], MailOutbox::STATUSES[$mail['status']][1]) ?></td>

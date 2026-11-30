@@ -1,0 +1,193 @@
+/*
+ * Pop-ups d'accueil (app/Views/partials/pop-ups.php) — charte : Poppins seule, texte noir, surfaces teintées par ton,
+ * jamais de bordure colorée ni de dégradé. Carte claire sur voile sombre flouté ; feuille du bas sur mobile.
+ */
+.pp, .pp-admin {
+    --pp-encre: #0b0d12;
+    --pp-doux: #3d4452;
+    --pp-bleu: #1d4ed8; --pp-bleu-fond: #eaf1ff;
+    --pp-vert: #15803d; --pp-vert-fond: #e3f6e9;
+    --pp-orange: #b45309; --pp-orange-fond: #fff1de;
+    --pp-rouge: #c0261c; --pp-rouge-fond: #ffe9e6;
+    --pp-violet: #6d28d9; --pp-violet-fond: #f1eafe;
+}
+.pp {
+    position: fixed; inset: 0; z-index: 2000;
+    display: grid; place-items: center; padding: 1.25rem;
+    font-family: "Poppins", system-ui, sans-serif; color: var(--pp-encre);
+}
+.pp[hidden] { display: none; }
+.pp-voile {
+    position: absolute; inset: 0;
+    background: rgb(8 10 16 / .52);
+    backdrop-filter: blur(6px) saturate(120%); -webkit-backdrop-filter: blur(6px) saturate(120%);
+    animation: pp-fondu .28s ease-out both;
+}
+.pp-fenetre {
+    position: relative; display: grid; grid-template-rows: auto 1fr auto;
+    width: min(32rem, 100%); max-height: min(44rem, calc(100dvh - 2.5rem));
+    border-radius: 1.6rem; background: #fff; overflow: hidden;
+    box-shadow: 0 2px 6px rgb(0 0 0 / .08), 0 30px 80px rgb(0 0 0 / .32);
+    animation: pp-entree .42s cubic-bezier(.2, .9, .25, 1.15) both;
+    outline: none;
+}
+.pp-haut {
+    position: absolute; inset: 0 0 auto; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between; padding: .9rem 1rem 0 1.25rem;
+    pointer-events: none;
+}
+.pp-compteur {
+    padding: .25rem .65rem; border-radius: 10rem; background: rgb(255 255 255 / .82);
+    font-size: .75rem; font-weight: 600; letter-spacing: .02em; color: var(--pp-doux);
+    backdrop-filter: blur(4px);
+}
+.pp-fermer {
+    pointer-events: auto; display: grid; place-items: center; width: 2.4rem; height: 2.4rem;
+    border: 0; border-radius: 50%; background: rgb(255 255 255 / .86); color: var(--pp-encre); cursor: pointer;
+    transition: background .15s, transform .15s;
+}
+.pp-fermer:hover { background: #fff; transform: rotate(90deg); }
+.pp-piste { overflow-y: auto; overscroll-behavior: contain; }
+.pp-carte { display: grid; }
+.pp-carte[hidden] { display: none; }
+.pp-carte.is-entree-suivant { animation: pp-glisse-gauche .34s cubic-bezier(.2, .8, .3, 1) both; }
+.pp-carte.is-entree-precedent { animation: pp-glisse-droite .34s cubic-bezier(.2, .8, .3, 1) both; }
+
+/* Halo teinté avec la grande icône */
+.pp-halo {
+    --ton: var(--pp-bleu); --ton-fond: var(--pp-bleu-fond);
+    position: relative; display: grid; justify-items: center; gap: .75rem;
+    padding: 3.4rem 1.5rem 1.6rem; background: var(--ton-fond); overflow: hidden;
+}
+.pp-halo::before, .pp-halo::after {
+    content: ""; position: absolute; border-radius: 50%; background: #fff; opacity: .45; pointer-events: none;
+}
+.pp-halo::before { width: 11rem; height: 11rem; top: -5.5rem; right: -3.5rem; }
+.pp-halo::after { width: 6rem; height: 6rem; bottom: -3.2rem; left: -1.5rem; opacity: .35; }
+.is-vert .pp-halo { --ton: var(--pp-vert); --ton-fond: var(--pp-vert-fond); }
+.is-orange .pp-halo { --ton: var(--pp-orange); --ton-fond: var(--pp-orange-fond); }
+.is-rouge .pp-halo { --ton: var(--pp-rouge); --ton-fond: var(--pp-rouge-fond); }
+.is-violet .pp-halo { --ton: var(--pp-violet); --ton-fond: var(--pp-violet-fond); }
+.pp-icone {
+    position: relative; z-index: 1; display: grid; place-items: center; width: 4.6rem; height: 4.6rem;
+    border-radius: 1.4rem; background: #fff; color: var(--ton);
+    box-shadow: 0 10px 26px rgb(0 0 0 / .09);
+    animation: pp-icone .6s .12s cubic-bezier(.2, .9, .25, 1.3) both;
+}
+.pp-icone .g-icon { width: 2rem; height: 2rem; stroke-width: 1.7; }
+.pp-etiquette {
+    position: relative; z-index: 1; font-size: .74rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--ton);
+}
+
+.pp-corps { display: grid; gap: .85rem; padding: 1.35rem 1.6rem 1.5rem; }
+.pp-titre { margin: 0; font: 700 clamp(1.25rem, 3.6vw, 1.5rem)/1.25 "Poppins", system-ui, sans-serif; letter-spacing: -.02em; text-align: center; color: var(--pp-encre); }
+.pp-texte { margin: 0; font-size: .94rem; line-height: 1.6; text-align: center; color: var(--pp-doux); }
+
+.pp-avancement { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .8rem; padding: .8rem 1rem; border-radius: 1rem; background: #f4f6fa; }
+.pp-avancement strong { font-size: .95rem; }
+.pp-barre { height: .6rem; border-radius: 10rem; background: #e3e7ef; overflow: hidden; }
+.pp-barre span { display: block; width: var(--pp-valeur); height: 100%; border-radius: inherit; background: var(--pp-bleu); transform-origin: left; animation: pp-barre .9s .25s cubic-bezier(.2, .8, .3, 1) both; }
+
+.pp-details { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.pp-details li {
+    position: relative; padding: .6rem .85rem .6rem 2.1rem; border-radius: .8rem; background: #f6f7fa;
+    font-size: .86rem; line-height: 1.45; overflow-wrap: anywhere;
+}
+.pp-details li::before {
+    content: ""; position: absolute; left: .9rem; top: 1.05rem; width: .42rem; height: .42rem; border-radius: 50%; background: var(--pp-bleu);
+}
+.is-vert .pp-details li::before { background: var(--pp-vert); }
+.is-orange .pp-details li::before { background: var(--pp-orange); }
+.is-rouge .pp-details li::before { background: var(--pp-rouge); }
+.is-violet .pp-details li::before { background: var(--pp-violet); }
+
+.pp-action {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .7rem 1.3rem;
+    border-radius: .9rem; background: var(--pp-bleu); color: #fff; font-weight: 600; font-size: .95rem; text-decoration: none;
+    transition: background .15s, transform .15s;
+}
+.pp-action:hover { background: #1e40af; transform: translateY(-1px); }
+.pp-action.is-avertir { background: #d97706; }
+.pp-action.is-avertir:hover { background: #b45309; }
+.pp-action .g-icon { transition: transform .15s; }
+.pp-action:hover .g-icon { transform: translateX(3px); }
+
+.pp-bas {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .75rem;
+    padding: .85rem 1.1rem calc(.85rem + env(safe-area-inset-bottom)); background: #fff; box-shadow: 0 -1px 0 #eef0f4;
+}
+.pp-nav {
+    min-height: 2.7rem; padding: .5rem 1rem; border: 0; border-radius: .8rem; background: #f0f3f8; color: var(--pp-encre);
+    font: 600 .88rem/1 "Poppins", system-ui, sans-serif; cursor: pointer; transition: background .15s;
+}
+.pp-nav:hover:not([disabled]) { background: #e4e9f1; }
+.pp-nav[disabled] { opacity: .4; cursor: default; }
+.pp-nav.is-suivant { background: var(--pp-bleu); color: #fff; }
+.pp-nav.is-suivant:hover { background: #1e40af; }
+.pp-nav.is-suivant.is-fin { background: #15803d; }
+.pp-nav.is-suivant.is-fin:hover { background: #166534; }
+.pp-points { display: flex; justify-content: center; flex-wrap: wrap; gap: .4rem; grid-column: 2; }
+.pp-point { width: .55rem; height: .55rem; padding: 0; border: 0; border-radius: 10rem; background: #d5dae3; cursor: pointer; transition: width .25s, background .25s; }
+.pp-point[aria-selected="true"] { width: 1.6rem; background: var(--pp-bleu); }
+.pp-point.is-rouge[aria-selected="true"] { background: var(--pp-rouge); }
+.pp-point.is-orange[aria-selected="true"] { background: var(--pp-orange); }
+.pp-point.is-vert[aria-selected="true"] { background: var(--pp-vert); }
+.pp-point.is-violet[aria-selected="true"] { background: var(--pp-violet); }
+.pp-bas > .pp-nav:first-child { grid-column: 1; }
+.pp-bas > .is-suivant { grid-column: 3; }
+
+.pp.is-sortie .pp-voile { animation: pp-fondu .22s ease-in reverse both; }
+.pp.is-sortie .pp-fenetre { animation: pp-sortie .22s ease-in both; }
+html.pp-ouvert { overflow: hidden; }
+
+@keyframes pp-fondu { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pp-entree { from { opacity: 0; transform: translateY(24px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes pp-sortie { to { opacity: 0; transform: translateY(16px) scale(.96); } }
+@keyframes pp-icone { from { opacity: 0; transform: scale(.4) rotate(-12deg); } to { opacity: 1; transform: none; } }
+@keyframes pp-barre { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pp-glisse-gauche { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
+@keyframes pp-glisse-droite { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+
+/* Mobile : feuille du bas, glissement du doigt pour changer de carte */
+@media (max-width: 40rem) {
+    .pp { place-items: end stretch; padding: 0; }
+    .pp-fenetre { width: 100%; max-height: 92dvh; border-radius: 1.5rem 1.5rem 0 0; animation-name: pp-feuille; }
+    .pp-fenetre::before { content: ""; position: absolute; top: .5rem; left: 50%; z-index: 3; width: 2.6rem; height: .3rem; border-radius: 10rem; background: rgb(0 0 0 / .18); transform: translateX(-50%); }
+    .pp-halo { padding: 3.1rem 1.2rem 1.3rem; }
+    .pp-icone { width: 4rem; height: 4rem; border-radius: 1.2rem; }
+    .pp-corps { padding: 1.1rem 1.2rem 1.2rem; }
+    .pp-nav { padding: .5rem .8rem; font-size: .84rem; }
+    .pp.is-sortie .pp-fenetre { animation: pp-feuille-sortie .22s ease-in both; }
+}
+@keyframes pp-feuille { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes pp-feuille-sortie { to { transform: translateY(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .pp *, .pp *::before, .pp *::after, .pp-voile, .pp-fenetre { animation-duration: .01ms !important; transition: none !important; }
+}
+
+/* Administration des modèles (/gestion/pop-ups/) : formulaire et aperçu côte à côte */
+.pp-admin { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(18rem, .75fr); gap: 1.2rem; align-items: start; margin-bottom: 1.2rem; }
+.pp-apercu { position: sticky; top: 5rem; display: grid; gap: .6rem; }
+.pp-apercu-titre { margin: 0; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #5b6475; }
+.pp-carte-apercu { border-radius: 1.4rem; background: #fff; overflow: hidden; box-shadow: 0 2px 6px rgb(0 0 0 / .06), 0 18px 44px rgb(0 0 0 / .12); }
+.pp-carte-apercu .pp-halo { padding-top: 2rem; }
+.pp-carte-apercu .pp-action { pointer-events: none; }
+.pp-carte-apercu .pp-action[hidden] { display: none; }
+.pp-liste { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.pp-ligne { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .8rem; padding: .75rem .85rem; border-radius: .9rem; background: #f6f7fa; }
+.pp-ligne-icone { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: .7rem; background: #eaf1ff; color: #1d4ed8; }
+.pp-ligne.is-violet .pp-ligne-icone { background: #f1eafe; color: #6d28d9; }
+.pp-ligne.is-vert .pp-ligne-icone { background: #e3f6e9; color: #15803d; }
+.pp-ligne.is-orange .pp-ligne-icone { background: #fff1de; color: #b45309; }
+.pp-ligne-texte { display: grid; gap: .15rem; min-width: 0; }
+.pp-ligne-texte strong { font-size: .92rem; color: #0b0d12; }
+.pp-ligne-texte span { font-size: .8rem; color: #5b6475; }
+.pp-ligne-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.pp-ligne-actions form { margin: 0; }
+@media (max-width: 60rem) {
+    .pp-admin { grid-template-columns: 1fr; }
+    .pp-apercu { position: static; }
+    .pp-ligne { grid-template-columns: auto minmax(0, 1fr); }
+    .pp-ligne-actions { grid-column: 1 / -1; }
+}

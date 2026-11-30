@@ -24,7 +24,7 @@ $sous = array_filter([
     'fuseau ' . $p['timezone'],
 ]);
 ?>
-<p class="g-back"><a class="g-btn g-btn-sm" href="<?= e(url('/gestion/personnes/')) ?>"><?= gestion_icone('collapse', 15) ?> Personnes</a></p>
+<?php if (empty($fragment)): ?><p class="g-back"><a class="g-btn g-btn-sm" href="<?= e(url('/gestion/personnes/')) ?>"><?= gestion_icone('collapse', 15) ?> Liste des clients</a></p><?php endif; ?>
 
 <header class="g-case-head">
     <div>
@@ -63,6 +63,13 @@ $sous = array_filter([
 
 <?php if ($p['to_reconcile']): ?>
     <p class="g-notice"><?= gestion_icone('alert', 16) ?> Cette adresse e-mail est déjà connue d’une autre fiche. Aucun rattachement automatique : le rapprochement des doublons arrive en phase 4.</p>
+<?php endif; ?>
+
+<?php if ($infos = App\Services\FicheDetails::lignes($p['details'] ?? null)): ?>
+    <section class="g-card is-neutre" aria-labelledby="infos-titre">
+        <div class="g-card-head"><h3 id="infos-titre"><span class="g-head-icon" aria-hidden="true"><?= gestion_icone('users', 18) ?></span>Informations du client</h3></div>
+        <dl class="g-visite-infos"><?php foreach ($infos as $lib => $val): ?><div><dt><?= e($lib) ?></dt><dd><?= e($val) ?></dd></div><?php endforeach; ?></dl>
+    </section>
 <?php endif; ?>
 
 <div class="g-grid g-grid-2">

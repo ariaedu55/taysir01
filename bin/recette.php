@@ -367,7 +367,7 @@ try {
     $verifier('R15', 'La secrétaire voit les rendez-vous', $s['code'] === 200 && str_contains($s['body'], 'RDV-RCT-1'), (string) $s['code']);
 
     /* R16 : désactivation — les dossiers en cours retournent dans la file */
-    $r = $nav['admin']->post('/gestion/equipe/' . $ids['conseillerB'] . '/', ['action' => 'deactivate']);
+    $r = $nav['admin']->post('/gestion/equipe/' . $ids['conseillerB'] . '/', ['action' => 'revoquer', 'reason' => 'Recette']);
     $verifier('R16', 'Désactivation du conseiller B : R2 retourne dans la file', $r['code'] === 303 && $titulaire($R2, 'conseiller') === null, $r['code'] . ', titulaire ' . var_export($titulaire($R2, 'conseiller'), true));
     $f = $nav['conseillerA']->get($fiche($R2));
     $verifier('R16', 'Le conseiller A voit R2 dans sa file', $f['code'] === 200, (string) $f['code']);
@@ -606,7 +606,7 @@ try {
     $r = $p3 ? $nav['secretaire']->post('/gestion/rendez-vous/' . $p3['reference'] . '/', ['status' => 'confirme', 'assigned_to' => (string) $ids['orientation'], 'scheduled_at' => $mardi . 'T15:00', 'ends_at' => '']) : ['code' => 0];
     $attenduP3 = (new DateTimeImmutable("$mardi 15:00:00", new DateTimeZone('Africa/Dakar')))->setTimezone(new DateTimeZone('UTC'));
     $etatP3 = $p3 ? $db->query('SELECT status, starts_at_utc, ends_at_utc, assigned_to FROM appointments WHERE id = ' . (int) $p3['id'])->fetch() : [];
-    $agendaP3 = $nav['secretaire']->get('/gestion/rendez-vous/?jour=' . $mardi);
+    $agendaP3 = $nav['secretaire']->get('/gestion/agenda/?jour=' . $mardi);
     $verifier('P3', 'Demande confirmée : statut, UTC stocké, 30 min, affichée à 15:00 heure de Dakar',
         $r['code'] === 303 && ($etatP3['status'] ?? '') === 'confirme' && ($etatP3['starts_at_utc'] ?? '') === $attenduP3->format('Y-m-d H:i:s')
         && ($etatP3['ends_at_utc'] ?? '') === $attenduP3->modify('+30 minutes')->format('Y-m-d H:i:s')
@@ -848,10 +848,21 @@ try {
     // Revue du 28/11, écarts 5 et 6 : reçu à l'en-tête de l'agence (logo JPEG embarqué) et page de synthèse finance
     $verifier('5A', 'Reçu PDF avec logo de l’agence et titre', str_contains($pdf['body'], '/DCTDecode') && str_contains($pdf['body'], "RE\xC7U DE R\xC8GLEMENT"), (string) strlen($pdf['body']) . ' octets');
     $synthese = $accountant->get('/gestion/finance/');
+    $syntheseDonnees = $accountant->get('/gestion/api/finance/dossiers/');
     $verifier('5A', 'Soldes et échéances : comptable 200 avec le dossier ; secrétaire, conseiller, commerciale 403',
-        $synthese['code'] === 200 && str_contains($synthese['body'], $R1['ref'])
+        $synthese['code'] === 200 && str_contains($syntheseDonnees['body'], $R1['ref'])
         && $nav['secretaire']->get('/gestion/finance/')['code'] === 403 && $nav['conseillerA']->get('/gestion/finance/')['code'] === 403
         && $nav['commerciale']->get('/gestion/finance/')['code'] === 403, (string) $synthese['code']);
+    // Dépenses (docs/plan-refonte-gestion-4.md, étape 22) : saisie et annulation tracées, comptable seulement
+    $depense = $accountant->post('/gestion/depenses/', ['label' => 'Loyer recette', 'category' => 'loyer', 'amount' => '120000', 'date' => gmdate('Y-m-d'), 'method' => 'virement']);
+    $depenseId = (int) $db->query("SELECT id FROM expenses WHERE label = 'Loyer recette'")->fetchColumn();
+    $depenseRefusee = $nav['secretaire']->post('/gestion/depenses/', ['label' => 'Interdite', 'category' => 'autre', 'amount' => '1', 'date' => gmdate('Y-m-d')])['code'];
+    $listeDepenses = $accountant->get('/gestion/api/finance/depenses/?q=loyer')['body'];
+    $annulation = $accountant->post('/gestion/depenses/' . $depenseId . '/annuler/', ['reason' => 'Saisie de recette']);
+    $etatDepense = $db->query('SELECT cancelled_at IS NOT NULL AS annulee, cancel_reason FROM expenses WHERE id = ' . $depenseId)->fetch();
+    $verifier('22', 'Dépenses : saisie, liste, annulation tracée ; secrétaire 403', $depense['code'] === 303 && $depenseId > 0 && str_contains($listeDepenses, 'Loyer recette')
+        && $depenseRefusee === 403 && $annulation['code'] === 303 && (int) ($etatDepense['annulee'] ?? 0) === 1 && ($etatDepense['cancel_reason'] ?? '') === 'Saisie de recette'
+        && (int) $db->query("SELECT COUNT(*) FROM audit_log WHERE action = 'depense' AND subject_ref = '{$depenseId}'")->fetchColumn() === 2, (string) $depense['code']);
     // Phase 7, lot 7B : pilotage (administrateur) et exports CSV journalisés
     $exportFinance = $accountant->get('/gestion/exports/finance/');
     $verifier('7B', 'Pilotage administrateur ; export finance (BOM, « ; ») pour le comptable, dossiers et prospects refusés',
@@ -887,7 +898,7 @@ try {
     $campaignId = (int) $db->query('SELECT id FROM prospect_campaigns')->fetchColumn();
     $context = ['school' => $schoolId, 'campaign' => $campaignId];
     $knownContactCount = (int) $db->query("SELECT COUNT(*) FROM people WHERE email = 'client1@recette.test'")->fetchColumn();
-    $catalog = $commercial->get($prospectBase . 'campagnes/');
+    $catalog = $commercial->get('/gestion/api/prospection/etablissements/');
     $verifier('6A', 'Établissement et campagne créés, catalogue commercial en lecture', $schoolAdded['code'] === 303 && $campaignAdded['code'] === 303
         && $schoolId > 0 && $campaignId > 0 && $catalog['code'] === 200 && str_contains($catalog['body'], 'Lycée Recette')
         && $commercial->post($prospectBase . 'campagnes/', ['kind' => 'school'])['code'] === 403, 'catalogue');
@@ -939,13 +950,13 @@ try {
         && $otherCommercial->post($detailProspect, ['action' => 'transmission'])['code'] === 403, (string) $assignment['code']);
     $searchQuery = '/gestion/recherche/?format=json&q=RecetteProspect';
     $verifier('6A', 'Recherche et liste filtrent aussi les coordonnées hors périmètre', str_contains($commercial->get($searchQuery)['body'], 'Aminata')
-        && !str_contains($otherCommercial->get($searchQuery)['body'], 'Aminata') && !str_contains($otherCommercial->get($prospectBase)['body'], '771234567'), 'recherche');
+        && !str_contains($otherCommercial->get($searchQuery)['body'], 'Aminata') && !str_contains($otherCommercial->get('/gestion/api/prospection/prospects/')['body'], '771234567'), 'recherche');
     $db->prepare("UPDATE users SET agency_id = (SELECT id FROM agencies WHERE code = 'ziguinchor') WHERE id = ?")->execute([$otherCommercialId]);
     $prospector->post($prospectBase . 'attribuer/', ['selection' => [$firstProspect, $secondProspect], 'assignee' => $otherCommercialId]);
     $verifier('6A', 'Une attribution entre agences ne modifie aucune ligne', (int) $db->query('SELECT COUNT(*) FROM prospects WHERE assigned_to = ' . $ids['commerciale'])->fetchColumn() === 2, 'agence');
     $commercial->post($detailProspect, ['action' => 'appel', 'state' => 'a-rappeler', 'follow_up' => $todayProspects, 'note' => 'Relance interne fictive']);
-    $verifier('6A', 'Résultat d’appel, note et relance datée dans le bon périmètre', str_contains($commercial->get($prospectBase . '?vue=relances')['body'], 'Aminata')
-        && str_contains($commercial->get($detailProspect)['body'], 'Relance interne fictive') && !str_contains($otherCommercial->get($prospectBase . '?vue=relances')['body'], 'Aminata'), 'relance');
+    $verifier('6A', 'Résultat d’appel, note et relance datée dans le bon périmètre', str_contains($commercial->get('/gestion/api/prospection/prospects/?vue=relances')['body'], 'Aminata')
+        && str_contains($commercial->get($detailProspect)['body'], 'Relance interne fictive') && !str_contains($otherCommercial->get('/gestion/api/prospection/prospects/?vue=relances')['body'], 'Aminata'), 'relance');
     $proposal = ['date' => gmdate('Y-m-d', time() + 86400 * 20), 'slot' => 'matin', 'mode' => 'telephone'];
     $commercial->post($detailProspect, $proposal + ['action' => 'rendez-vous']);
     $commercial->post($detailProspect, ['action' => 'transmission']);
@@ -1435,6 +1446,60 @@ try {
         $relances . ' notification(s), ' . $emailRelance . ' e-mail(s)');
     unlink($fichierCompte);
 
+    /* Pop-ups d'accueil (docs/plan-push-et-pop-ups.md) : instantanés à l'entrée, une fois par jour, modèles de l'administrateur */
+    $publie = $nav['admin']->post('/gestion/pop-ups/', ['action' => 'save', 'title' => 'Annonce robot pop-up', 'body' => 'Message de recette pour les clients seulement.',
+        'audience' => 'clients', 'tone' => 'succes', 'button_label' => 'Prendre rendez-vous', 'button_url' => '/rendez_vous_orientation/']);
+    $mauvaisLien = $nav['admin']->post('/gestion/pop-ups/', ['action' => 'save', 'title' => 'Lien externe', 'body' => 'Ce lien externe doit être refusé.',
+        'audience' => 'tous', 'tone' => 'info', 'button_label' => 'Ailleurs', 'button_url' => 'https://exemple.test/']);
+    $pointClient = $nav['client1']->get('/mon-espace/?point-du-jour')['body'];
+    $deuxieme = $nav['client1']->get('/mon-espace/')['body'];
+    $pointEquipe = $nav['secretaire']->get('/gestion/?point-du-jour')['body'];
+    $popOk = [
+        'publication' => $publie['code'] === 303 && (int) $db->query("SELECT COUNT(*) FROM popup_messages WHERE title = 'Annonce robot pop-up'")->fetchColumn() === 1,
+        'lien externe refusé' => $mauvaisLien['code'] === 302 && (int) $db->query("SELECT COUNT(*) FROM popup_messages WHERE title = 'Lien externe'")->fetchColumn() === 0,
+        'client : point du jour instantané' => str_contains($pointClient, 'data-popups') && str_contains($pointClient, 'Annonce robot pop-up') && str_contains($pointClient, 'pp-carte'),
+        'client : une seule fois' => !str_contains($deuxieme, 'data-popups'),
+        'équipe : sans l’annonce client' => str_contains($pointEquipe, 'data-popups') && !str_contains($pointEquipe, 'Annonce robot pop-up'),
+        'secrétaire 403' => $nav['secretaire']->post('/gestion/pop-ups/', ['action' => 'delete', 'id' => '1'])['code'] === 403,
+    ];
+    $verifier('11', 'Pop-ups d’accueil : instantanés une fois par jour, ciblés par public, modèles de l’administrateur', !in_array(false, $popOk, true),
+        implode(', ', array_keys(array_filter($popOk, static fn (bool $ok): bool => !$ok))) ?: 'conforme');
+
+    /* Gestion du personnel (docs/plan-refonte-gestion-5.md) : ajout direct avec mot de passe et photo, révocation, révoqués */
+    $photoTest = $isole . '/photo-membre.png';
+    file_put_contents($photoTest, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+    $ajoutMembre = $nav['admin']->post('/gestion/equipe/', ['first_name' => 'Membre', 'last_name' => 'Recette', 'email' => 'membre@recette.test', 'role' => 'traitement',
+        'password' => MOT_DE_PASSE, 'password_confirmation' => MOT_DE_PASSE, 'photo' => new CURLFile($photoTest, 'image/png', 'photo.png')]);
+    $membre = $db->query("SELECT id, active, photo, role FROM users WHERE email = 'membre@recette.test'")->fetch();
+    $membreId = (int) ($membre['id'] ?? 0);
+    $nouveau = $navigateur('nouveau-membre');
+    $connexionMembre = $nouveau->connexion('membre@recette.test');
+    $photoServie = $nav['secretaire']->get('/gestion/equipe/' . $membreId . '/photo/');
+    $mdpFaible = $nav['admin']->post('/gestion/equipe/', ['first_name' => 'Faible', 'last_name' => 'Mdp', 'email' => 'faible@recette.test', 'role' => 'traitement',
+        'password' => 'court', 'password_confirmation' => 'court']);
+    $verifier('25', 'Ajout d’un membre avec mot de passe et photo : actif et connecté tout de suite, sans invitation', $ajoutMembre['code'] === 303
+        && (int) ($membre['active'] ?? 0) === 1 && ($membre['role'] ?? '') === 'traitement' && str_ends_with((string) ($membre['photo'] ?? ''), '.png')
+        && $connexionMembre['code'] === 303 && str_contains($connexionMembre['location'], '/gestion') && $photoServie['code'] === 200
+        && (int) $db->query("SELECT COUNT(*) FROM users WHERE email = 'faible@recette.test'")->fetchColumn() === 0
+        && $nav['secretaire']->post('/gestion/equipe/', ['first_name' => 'X'])['code'] === 403, (string) $ajoutMembre['code']);
+    $revocation = $nav['admin']->post('/gestion/equipe/' . $membreId . '/', ['action' => 'revoquer', 'reason' => 'Fin de contrat recette']);
+    $pageRevoques = $nav['admin']->get('/gestion/equipe/revoques/')['body'];
+    $listeActifs = $nav['admin']->get('/gestion/equipe/')['body'];
+    $soiMeme = $nav['admin']->post('/gestion/equipe/' . $ids['admin'] . '/', ['action' => 'revoquer']);
+    $verifier('26', 'Révocation avec motif : absent de la liste, présent dans les révoqués, connexion refusée ; pas d’auto-révocation', $revocation['code'] === 303
+        && str_contains($pageRevoques, 'Fin de contrat recette') && !str_contains($listeActifs, 'membre@recette.test')
+        && $navigateur('membre-revoque')->connexion('membre@recette.test')['code'] !== 303
+        && (int) $db->query('SELECT active FROM users WHERE id = ' . (int) $ids['admin'])->fetchColumn() === 1, (string) $soiMeme['code']);
+    $nav['admin']->post('/gestion/equipe/' . $membreId . '/', ['action' => 'reintegrer']);
+    $reintegre = (int) $db->query('SELECT active FROM users WHERE id = ' . $membreId)->fetchColumn() === 1;
+    $nav['admin']->post('/gestion/equipe/' . $membreId . '/', ['action' => 'revoquer']);
+    $suppression = $nav['admin']->post('/gestion/equipe/' . $membreId . '/', ['action' => 'supprimer']);
+    $apres = $db->query('SELECT anonymized_at, email FROM users WHERE id = ' . $membreId)->fetch();
+    $verifier('27', 'Réintégration, puis suppression définitive (ou anonymisation si historique) depuis les révoqués', $reintegre && $suppression['code'] === 303
+        && ($apres === false || ($apres['anonymized_at'] !== null && str_contains((string) $apres['email'], '@supprime.invalid')))
+        && !str_contains($nav['admin']->get('/gestion/equipe/revoques/')['body'], 'membre@recette.test'), $apres === false ? 'supprimé' : 'anonymisé');
+    unlink($photoTest);
+
     /* Réglages SMTP saisis par l'administrateur (stockage privé, jamais réaffiché) */
     $reglages = '/gestion/reglages-e-mail/';
     $saisieSmtp = ['action' => 'save', 'enabled' => '1', 'host' => 'smtp.exemple.test', 'port' => '587', 'encryption' => 'tls', 'username' => 'envoi@exemple.test',
@@ -1475,23 +1540,45 @@ try {
         '/gestion/personnes/' => ['admin', 'secretaire', 'conseiller', 'orientation', 'traitement', 'comptable'],
         '/gestion/personnes/nouvelle/' => ['admin', 'secretaire', 'conseiller', 'orientation'],
         '/gestion/rendez-vous/' => ['admin', 'secretaire', 'conseiller', 'orientation', 'commerciale'],
+        '/gestion/agenda/' => ['admin', 'secretaire', 'conseiller', 'orientation', 'commerciale'],
+        '/gestion/orientation/' => ['admin', 'orientation'],
+        '/gestion/orientation/orientes/' => ['admin', 'orientation'],
+        '/gestion/orientation/rendez-vous/' => ['admin', 'orientation'],
+        '/gestion/traitement/' => ['admin', 'traitement'],
+        '/gestion/traitement/pieces/' => ['admin', 'traitement'],
+        '/gestion/depenses/' => ['admin', 'comptable'],
+        '/gestion/api/finance/depenses/' => ['admin', 'comptable'],
+        '/gestion/parametres/' => ['admin'],
         '/gestion/prospects/' => ['admin', 'prospection', 'commerciale'],
         '/gestion/prospects/campagnes/' => ['admin', 'prospection', 'commerciale'],
+        '/gestion/prospects/etablissements/' => ['admin', 'prospection', 'commerciale'],
+        '/gestion/api/prospection/campagnes/' => ['admin', 'prospection', 'commerciale'],
+        '/gestion/api/prospection/etablissements/' => ['admin', 'prospection', 'commerciale'],
+        '/gestion/api/prospection/niveaux/' => ['admin', 'prospection', 'commerciale'],
+        '/gestion/api/prospection/prospects/' => ['admin', 'prospection', 'commerciale'],
         '/gestion/prospects/importer/' => ['admin', 'prospection'],
         '/gestion/accueil/' => ['admin', 'secretaire'],
+        '/gestion/accueil/liste/' => ['admin', 'secretaire'],
+        '/gestion/personnes/liste/' => ['admin', 'secretaire', 'conseiller', 'orientation', 'traitement', 'comptable'],
         '/gestion/messages/' => ['admin', 'secretaire'],
         '/gestion/finance/' => ['admin', 'comptable'],
+        '/gestion/api/finance/dossiers/' => ['admin', 'comptable'],
+        '/gestion/api/finance/etablissements/' => ['admin', 'comptable'],
+        '/gestion/api/finance/services/' => ['admin', 'comptable'],
         '/gestion/exports/finance/' => ['admin', 'comptable'],
         '/gestion/exports/dossiers/' => ['admin'],
         '/gestion/exports/prospects/' => ['admin'],
         '/gestion/doublons/' => ['admin'],
         '/gestion/equipe/' => ['admin'],
+        '/gestion/equipe/ajouter/' => ['admin'],
+        '/gestion/equipe/revoques/' => ['admin'],
         '/gestion/journal/' => ['admin'],
         '/gestion/assistant/' => ['admin'],
         '/gestion/e-mails/' => ['admin'],
         '/gestion/reglages-e-mail/' => ['admin'],
         '/gestion/notifications-push/' => ['admin'],
         '/gestion/notifications/' => $tous,
+        '/gestion/pop-ups/' => ['admin'],
         '/gestion/modeles/' => ['admin'],
         '/gestion/modeles/nouveau/' => ['admin'],
         '/gestion/messages-modeles/' => ['admin'],

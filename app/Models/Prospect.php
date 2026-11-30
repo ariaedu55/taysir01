@@ -19,6 +19,24 @@ final class Prospect extends Model
     public const STATES = ['nouveau' => 'Nouveau', ...self::CALLS, 'transmis' => 'Transmis à l’accueil'];
     public const MODES = ['telephone', 'visio', 'whatsapp', 'agence-dakar', 'agence-ziguinchor'];
 
+    /** Niveaux scolaires et universitaires, de la 6e au doctorat (docs/plan-refonte-gestion-3.md, étape 13). */
+    public const NIVEAUX = [
+        'Collège' => ['6e', '5e', '4e', '3e'],
+        'Lycée' => ['Seconde', 'Première', 'Terminale'],
+        'Bac + 1 à Bac + 3' => ['BTS 1re année', 'BTS 2e année', 'DUT 1re année', 'DUT 2e année', 'BUT 1re année', 'BUT 2e année', 'BUT 3e année',
+            'Licence 1', 'Licence 2', 'Licence 3', 'Licence professionnelle'],
+        'Bac + 4 et Bac + 5' => ['Master 1', 'Master 2', 'MBA'],
+        'Écoles' => ['Classe préparatoire 1re année', 'Classe préparatoire 2e année', 'École d’ingénieurs', 'École de commerce', 'Formation professionnelle'],
+        'Bac + 8' => ['Doctorat'],
+        'Autre' => ['Autre'],
+    ];
+
+    /** @return list<string> Niveaux à plat, dans l'ordre du cursus */
+    public static function niveaux(): array
+    {
+        return array_merge(...array_values(self::NIVEAUX));
+    }
+
     public static function today(array $actor): string
     {
         return (new \DateTimeImmutable('today', Appointment::zone((int) ($actor['agency_id'] ?? 0))))->format('Y-m-d');
@@ -64,7 +82,8 @@ final class Prospect extends Model
         [$scope, $params] = Access::prospectsSql($actor);
         return static::query("SELECT COUNT(*) AS total, COALESCE(SUM(pr.assigned_to IS NULL AND pr.state <> 'transmis'), 0) AS libres,
             COALESCE(SUM(pr.state = 'a-rappeler' AND pr.follow_up_on <= ?), 0) AS relances,
-            COALESCE(SUM(pr.state = 'transmis'), 0) AS transmis
+            COALESCE(SUM(pr.state = 'transmis'), 0) AS transmis, COALESCE(SUM(pr.state = 'a-rappeler'), 0) AS a_rappeler,
+            COALESCE(SUM(pr.state = 'interesse'), 0) AS interesses
             FROM prospects pr JOIN people p ON p.id = pr.person_id AND p.merged_into IS NULL WHERE {$scope}", [self::today($actor), ...$params])->fetch();
     }
 
@@ -91,7 +110,7 @@ final class Prospect extends Model
         return [
             'agencies' => static::query("SELECT a.id, a.name FROM agencies a WHERE a.active = 1{$where} ORDER BY a.name", $params)->fetchAll(),
             'schools' => static::query("SELECT s.*, a.name AS agency FROM prospect_schools s JOIN agencies a ON a.id = s.agency_id
-                WHERE a.active = 1{$where} ORDER BY s.name, s.city", $params)->fetchAll(),
+                WHERE a.active = 1 AND s.active = 1{$where} ORDER BY s.name, s.city", $params)->fetchAll(),
             'campaigns' => static::query("SELECT c.*, a.name AS agency,
                 (SELECT COUNT(*) FROM prospects pr WHERE pr.campaign_id = c.id AND {$scope}) AS collected,
                 (SELECT COUNT(DISTINCT pr.school_id) FROM prospects pr WHERE pr.campaign_id = c.id AND {$scope}) AS schools
@@ -170,8 +189,9 @@ final class Prospect extends Model
                 }
                 $person = Person::create($row + ['agency_id' => $agency, 'profile' => 'eleve', 'timezone' => Appointment::zone($agency)->getName()],
                     $import ? 'import' : 'prospect', (int) $actor['id']);
-                static::query('INSERT INTO prospects (person_id, agency_id, school_id, campaign_id, level, created_by, assigned_to)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)', [$person['id'], $agency, $school, $campaign, $row['level'], $actor['id'], $actor['role'] === 'commerciale' ? $actor['id'] : null]);
+                static::query('INSERT INTO prospects (person_id, agency_id, school_id, campaign_id, level, parent_name, parent_phone, created_by, assigned_to)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [$person['id'], $agency, $school, $campaign, $row['level'], ($row['parent_name'] ?? '') ?: null,
+                    ($row['parent_phone'] ?? '') ?: null, $actor['id'], $actor['role'] === 'commerciale' ? $actor['id'] : null]);
                 $ids[] = (int) static::db()->lastInsertId();
             }
             Audit::log($import ? 'prospects_importes' : 'prospect_cree', 'campagne', (string) $campaign,

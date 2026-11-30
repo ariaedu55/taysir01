@@ -7,6 +7,37 @@ Il comprend un espace client (demandes, rendez-vous, documents) et un back-offic
 - MySQL / MariaDB (`database/migrations/`), aucune dépendance Composer.
 - CSS et JavaScript natifs (`public/assets/`), images en WebP.
 
+## Suivi des étapes
+
+Plan en cours : [docs/plan-push-et-pop-ups.md](docs/plan-push-et-pop-ups.md). Journal des fichiers modifiés : [docs/suivi/README-fichiers-modifies.md](docs/suivi/README-fichiers-modifies.md).
+
+| Étape | État | Fiche de fin d’étape |
+|---|---|---|
+| 1. Test réel des notifications push (navigateur de l’utilisateur) | En attente de Chrome | — |
+| 2. Conception des pop-ups d’accueil | Terminée, à valider | [README-etape-2-conception-pop-ups.md](docs/suivi/README-etape-2-conception-pop-ups.md) |
+| 3. Réalisation des pop-ups d’accueil (migration 028) | Terminée, à valider | [README-etape-3-pop-ups-realises.md](docs/suivi/README-etape-3-pop-ups-realises.md) |
+| 4. Vérification d’ensemble et mise en ligne | À faire après l’étape 1 | — |
+| 5. Corrections de design de l’espace de gestion (10 points) | Terminée, à valider | [README-etape-5-design-gestion.md](docs/suivi/README-etape-5-design-gestion.md) |
+| 6-7. Modales, tableaux, Établissements, Campagnes, Prospects | Terminée, à valider | [README-etape-7-prospection.md](docs/suivi/README-etape-7-prospection.md) |
+| 8. Accueil agence (guichet) et Clients et familles | Terminée, à valider | [README-etape-8-accueil-clients.md](docs/suivi/README-etape-8-accueil-clients.md) |
+| 9. Dossiers (mini-cartes, filtres, tableau) | Terminée, à valider | [README-etape-9-dossiers.md](docs/suivi/README-etape-9-dossiers.md) |
+| 10. Rendez-vous (modales, mini-cartes, tableau) | Terminée, à valider | [README-etape-10-rendez-vous.md](docs/suivi/README-etape-10-rendez-vous.md) |
+| 11-12. Finance (synthèse, dossier, historique) et recette d’ensemble | Terminée, à valider | [README-etape-11-12-finance-recette.md](docs/suivi/README-etape-11-12-finance-recette.md) |
+| 13-15. Téléphones et niveaux, explorateur en cascade, prospection | Terminée, à valider | [README-etape-13-15-prospection.md](docs/suivi/README-etape-13-15-prospection.md) |
+| 16-19. Agenda séparé, Soldes et échéances en cascade, responsive, recette | Terminée, à valider | [README-etape-16-19-agenda-finance-responsive.md](docs/suivi/README-etape-16-19-agenda-finance-responsive.md) |
+| 20-24. Menu par services, orientation et traitement, dépenses, gestion des équipes, paramètres | Terminée, à valider | [README-etape-20-24-menu-depenses-parametres.md](docs/suivi/README-etape-20-24-menu-depenses-parametres.md) |
+| 25-27. Gestion du personnel (ajout direct, liste, révoqués) | Terminée, à valider | [README-etape-25-27-personnel.md](docs/suivi/README-etape-25-27-personnel.md) |
+| 28-30. Visiteurs et Clients (menu par responsabilités, formulaires de l’ancien système, migration 033) | Terminée, à valider | [plan-refonte-gestion-6.md](docs/plan-refonte-gestion-6.md) |
+| 31. Refonte de l’affichage des listes (4 colonnes, modale de détail, recherche dynamique) | En cours : socle, Visiteurs, Clients, Dossiers et Rendez-vous terminés, à valider ([31.1](docs/suivi/README-etape-31-1-liste-visiteurs.md), [31.2](docs/suivi/README-etape-31-2-liste-clients.md), [31.3](docs/suivi/README-etape-31-3-dossiers.md), [31.4](docs/suivi/README-etape-31-4-rendez-vous.md)) | [plan-refonte-affichage.md](docs/plan-refonte-affichage.md) |
+
+Deuxième passe de la gestion : [docs/plan-refonte-gestion-2.md](docs/plan-refonte-gestion-2.md) (étapes 6 à 12, terminées, à valider).
+
+Troisième passe : [docs/plan-refonte-gestion-3.md](docs/plan-refonte-gestion-3.md) (étapes 13 à 19, terminées, à valider).
+Quatrième passe : [docs/plan-refonte-gestion-4.md](docs/plan-refonte-gestion-4.md) (étapes 20 à 24, terminées, à valider).
+Cinquième passe : [docs/plan-refonte-gestion-5.md](docs/plan-refonte-gestion-5.md) (gestion du personnel, étapes 25 à 27, terminées, à valider).
+
+Quand une étape est validée, son état passe à « Validée le JJ/MM/AAAA ».
+
 ## Arborescence
 
 | Dossier | Contenu |

@@ -17,7 +17,7 @@ $sections = [
     <title><?= e($title) ?> — Taysir Orientation Voyage</title>
     <link rel="icon" href="<?= e(asset('images/brand/logo-navy.webp')) ?>">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&amp;display=swap">
-    <?php foreach (['app', 'auth', 'portal', 'gestion-client', 'notifications'] as $sheet): ?>
+    <?php foreach (['app', 'auth', 'portal', 'gestion-client', 'notifications', 'pop-ups'] as $sheet): ?>
         <link rel="stylesheet" href="<?= e(asset('css/' . $sheet . '.css')) ?>">
     <?php endforeach; ?>
     <?php foreach ($styles ?? [] as $sheet): ?><link rel="stylesheet" href="<?= e(asset($sheet)) ?>"><?php endforeach; ?>
@@ -49,5 +49,6 @@ $sections = [
             <nav aria-label="Liens utiles"><a href="<?= e(url('/')) ?>">Retour au site</a><a href="<?= e(url('/contact/')) ?>">Contacter l’agence</a><a href="<?= e(url('/rendez_vous_orientation/')) ?>">Prendre rendez-vous</a></nav>
         </div>
     </footer>
+    <?php partial('pop-ups'); ?>
 </body>
 </html>

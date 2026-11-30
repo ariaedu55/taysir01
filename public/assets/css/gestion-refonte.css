@@ -1,0 +1,342 @@
+/*
+ * Deuxième passe de la gestion (docs/plan-refonte-gestion-2.md) : modales, barres d'actions, mini-cartes cliquables,
+ * tableaux lisibles à lignes cliquables, et pages refaites (prospection, accueil, dossiers, rendez-vous, finance).
+ * Charte : Poppins seule, texte noir, surfaces teintées, aucune bordure colorée ni dégradé.
+ */
+
+/* ---------- Modale commune ---------- */
+.g-modal { width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: 0; border-radius: 1.3rem; background: white; color: var(--ink); box-shadow: 0 30px 80px #0b0d1240; overflow: hidden; }
+.g-modal.is-large { width: min(46rem, calc(100vw - 2rem)); }
+.g-modal::backdrop { background: rgb(8 10 16 / .5); backdrop-filter: blur(4px); }
+.g-modal[open] { animation: g-modal-entree .28s cubic-bezier(.2, .9, .25, 1.1); }
+.g-modal[open]::backdrop { animation: g-modal-voile .25s ease-out; }
+.g-modal-boite { display: grid; grid-template-rows: auto auto 1fr; max-height: calc(100dvh - 2rem); }
+.g-modal-haut { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.2rem .8rem; background: var(--g-soft); }
+.g-modal-haut h2 { display: flex; align-items: center; gap: .55rem; margin: 0; font-size: 1.05rem; font-weight: 700; }
+.g-modal-fermer { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border: 0; border-radius: 50%; background: white; color: var(--ink); cursor: pointer; }
+.g-modal-fermer:hover { background: var(--g-hair); }
+.g-modal-intro { margin: 0; padding: .8rem 1.2rem 0; color: var(--ink-soft); font-size: .84rem; line-height: 1.5; }
+.g-modal-corps { padding: 1rem 1.2rem 1.2rem; overflow-y: auto; }
+.g-modal-corps > form { display: grid; gap: .8rem; }
+.g-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: .3rem; padding-top: .9rem; border-top: 1px solid var(--g-hair); }
+.g-form-2col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.g-form-2col .g-wide { grid-column: 1 / -1; }
+@keyframes g-modal-entree { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes g-modal-voile { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 640px) {
+    .g-modal, .g-modal.is-large { width: 100vw; max-width: 100vw; max-height: 92dvh; margin: auto 0 0; border-radius: 1.3rem 1.3rem 0 0; }
+    .g-form-2col { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .g-modal[open], .g-modal[open]::backdrop { animation: none; } }
+
+/* ---------- Barre d'actions de page : boutons toujours en haut ---------- */
+.g-actions-page { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0 0 1rem; }
+.g-actions-page .g-espace { flex: 1; }
+.g-section-titre { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin: 1.4rem 0 .7rem; }
+.g-section-titre h2 { display: flex; align-items: center; gap: .55rem; margin: 0; font-size: 1.05rem; font-weight: 700; }
+
+/* ---------- Mini-cartes : section propre, cliquables quand elles filtrent ---------- */
+.g-kpis { margin-bottom: 1.1rem; }
+.g-kpis a.g-kpi { text-decoration: none; color: inherit; transition: transform .15s, box-shadow .15s; }
+.g-kpis a.g-kpi:hover { transform: translateY(-2px); box-shadow: var(--g-shadow); }
+.g-kpis a.g-kpi[aria-current] { box-shadow: inset 0 0 0 2px var(--ink); }
+
+/* ---------- Tableaux lisibles, ligne entière cliquable ---------- */
+.g-table { border-collapse: separate; border-spacing: 0; }
+.g-table th { padding: .75rem 1rem; border-bottom: 1px solid var(--g-hair); }
+.g-table td { padding: .85rem 1rem; border-top: 0; border-bottom: 1px solid #eef0f4; }
+.g-table tbody tr:last-child td { border-bottom: 0; }
+.g-table tbody tr:nth-child(even) { background: #fbfcfe; }
+.g-table tbody tr { cursor: default; }
+.g-table tbody tr[data-href] { cursor: pointer; }
+.g-table tbody tr[data-href]:hover, .g-table tbody tr[data-href]:focus-visible { background: var(--t-rdv-bg); outline: none; }
+.g-table tbody tr[data-href] td:last-child { position: relative; padding-right: 2.4rem; }
+.g-table tbody tr[data-href] td:last-child::after { content: "›"; position: absolute; right: 1rem; top: 50%; transform: translateY(-52%); color: var(--muted); font-size: 1.3rem; transition: transform .15s, color .15s; }
+.g-table tbody tr[data-href]:hover td:last-child::after { color: var(--ink); transform: translate(3px, -52%); }
+.g-table .is-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.g-table th.is-num { text-align: right; }
+.g-table .g-cell-main strong { display: block; font-size: .88rem; }
+.g-table .g-cell-main span, .g-table .g-cell-main small { display: block; color: var(--muted); font-size: .76rem; }
+.g-cell-perso { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+.g-cell-perso > span:last-child { min-width: 0; }
+.g-cell-perso strong { display: block; color: var(--ink); font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-cell-perso small { display: block; color: var(--muted); font-size: .75rem; }
+.g-progression { display: flex; align-items: center; gap: .5rem; min-width: 7rem; }
+.g-progression > span { flex: 1; height: .45rem; border-radius: 10rem; background: var(--g-hair); overflow: hidden; }
+.g-progression > span > span { display: block; height: 100%; border-radius: inherit; background: var(--t-rdv); }
+.g-progression.is-ok > span > span { background: var(--t-ok); }
+.g-progression.is-ech > span > span { background: var(--t-ech); }
+.g-progression small { color: var(--ink-soft); font-size: .74rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.g-table-vide { padding: 2.2rem 1rem; text-align: center; color: var(--muted); }
+@media (max-width: 640px) {
+    .g-table tbody tr:nth-child(even) { background: white; }
+    .g-table tbody tr[data-href] td:last-child { padding-right: 0; }
+    .g-table tbody tr[data-href] td:last-child::after { display: none; }
+    .g-table .is-num { text-align: left; }
+}
+
+/* ---------- Prospection : établissements et campagnes ---------- */
+.g-filtres { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: 1rem; }
+.g-filtres .g-search-field { flex: 1 1 16rem; }
+.g-cell-ligne { display: block; }
+.g-ligne-action { margin-left: .6rem; }
+.g-fiche-tete { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .6rem 1rem; align-items: center; margin-bottom: 1.1rem; }
+.g-fiche-tete h2 { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0 0 .2rem; font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em; }
+.g-fiche-tete p { margin: 0; font-size: .84rem; }
+.g-fiche-avatar { width: 3.2rem; height: 3.2rem; border-radius: 1rem; }
+.g-fiche-contact { display: flex; gap: 1.4rem; margin: 0; }
+.g-fiche-contact dt { color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.g-fiche-contact dd { margin: .15rem 0 0; font-size: .88rem; font-weight: 600; }
+.g-fiche-notes { grid-column: 1 / -1; margin: .2rem 0 0; }
+.g-liste-simple { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.g-liste-simple li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .6rem .75rem; border-radius: var(--g-r); background: var(--g-soft); }
+.g-liste-simple a { display: grid; color: var(--ink); text-decoration: none; }
+.g-liste-simple a:hover strong { text-decoration: underline; }
+.g-liste-simple small { color: var(--muted); font-size: .75rem; }
+@media (max-width: 900px) { .g-fiche-tete { grid-template-columns: auto minmax(0, 1fr); } .g-fiche-contact { grid-column: 1 / -1; } }
+
+/* ---------- Accueil agence : guichet ---------- */
+.g-accueil-date { font-size: .84rem; font-weight: 600; }
+.g-accueil { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 1fr); gap: 1.1rem; align-items: start; }
+.g-accueil .g-section-titre { margin-top: 0; }
+.g-file { display: grid; gap: .7rem; margin: 0; padding: 0; list-style: none; }
+.g-visite { padding: 1rem 1.1rem; border-radius: var(--g-r-lg); background: white; box-shadow: var(--g-shadow); }
+.g-visite.is-attente { background: #fffaf1; }
+.g-visite-tete { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .7rem; }
+.g-visite-qui strong { display: block; font-size: .95rem; }
+.g-visite-qui small { display: block; color: var(--ink-soft); font-size: .78rem; }
+.g-visite-infos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin: .8rem 0 0; padding: .65rem .8rem; border-radius: var(--g-r); background: var(--g-soft); }
+.g-visite-infos dt { color: var(--muted); font-size: .66rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.g-visite-infos dd { margin: .1rem 0 0; font-size: .84rem; font-weight: 600; overflow-wrap: anywhere; }
+.g-visite.is-attente [data-depuis] { color: #9a5800; }
+.g-visite-note { margin: .6rem 0 0; color: var(--ink-soft); font-size: .82rem; }
+.g-visite-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .8rem; }
+.g-visite-actions form { margin: 0; }
+.g-accueil-vide { display: flex; align-items: center; gap: .9rem; }
+.g-accueil-vide .g-kpi-icon { background: var(--t-ok-bg); color: var(--t-ok); }
+.g-accueil-vide p { margin: 0; font-size: .86rem; line-height: 1.5; }
+.g-rdv-jour { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.g-rdv-jour li { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) auto; align-items: center; gap: .6rem; padding: .6rem .7rem; border-radius: var(--g-r); background: var(--g-soft); }
+.g-rdv-jour li.is-arrive { background: var(--t-ok-bg); }
+.g-rdv-jour time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.g-rdv-jour strong { display: block; font-size: .86rem; }
+.g-rdv-jour small { color: var(--ink-soft); font-size: .75rem; }
+.g-rdv-jour form { margin: 0; }
+.g-accueil-conseil { margin-top: .8rem; background: var(--t-rdv-bg); box-shadow: none; }
+.g-accueil-conseil p { margin: 0; font-size: .82rem; line-height: 1.55; }
+@media (max-width: 1000px) { .g-accueil { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .g-visite-infos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.g-kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.4rem), 1fr)); }
+.g-table td, .g-table th { padding-left: .85rem; padding-right: .85rem; } .g-table .g-badge { white-space: nowrap; }
+/* Avatars dans les cellules : pastille teintée de la famille, initiales lisibles (indépendant de .is-num des colonnes) */
+.g-cell-perso .g-avatar { background: var(--fam-bg) !important; color: var(--fam) !important; font-size: .68rem !important; font-weight: 700; text-align: center; }
+.g-cell-perso .g-avatar .g-icon { width: 16px; height: 16px; }
+
+/* ---------- Dossiers : filtres en grille ---------- */
+.g-filtres-dossiers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem .8rem; align-items: end; margin-bottom: 1rem; }
+.g-filtres-dossiers .g-form-row { margin: 0; font-size: .74rem; font-weight: 600; color: var(--ink-soft); }
+.g-filtres-dossiers .g-select { width: 100%; }
+.g-filtres-boutons { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.g-actions-page .g-views { margin-left: auto; }
+@media (max-width: 1100px) { .g-filtres-dossiers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .g-filtres-dossiers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: .8rem; } }
+
+/* ---------- Rendez-vous : lignes et agenda ouvrent le traitement en modale ---------- */
+.g-table tbody tr[data-modal] { cursor: pointer; }
+.g-table tbody tr[data-modal]:hover, .g-table tbody tr[data-modal]:focus-visible { background: var(--t-rdv-bg); outline: none; }
+.g-table tbody tr[data-modal] td:last-child { position: relative; padding-right: 2.4rem; }
+.g-table tbody tr[data-modal] td:last-child::after { content: "›"; position: absolute; right: 1rem; top: 50%; transform: translateY(-52%); color: var(--muted); font-size: 1.3rem; }
+.g-agenda li { display: block; padding: 0; }
+.g-agenda-ouvrir { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: .7rem; width: 100%; padding: .55rem .6rem; border: 0; border-radius: var(--g-r-sm); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.g-agenda-ouvrir:hover { background: var(--t-rdv-bg); }
+.g-agenda-qui strong { display: block; font-size: .85rem; }
+.g-agenda-qui span { color: var(--muted); font-size: .77rem; }
+.g-agenda-columns.is-semaine .g-agenda-ouvrir { grid-template-columns: minmax(0, 1fr); gap: .1rem; background: white; }
+.g-rdv-fiche { display: grid; gap: .6rem; margin-bottom: 1rem; }
+.g-rdv-fiche .g-visite-infos { margin: 0; }
+.g-rdv-souhait { margin: 0; font-size: .8rem; }
+.g-duree-form { display: flex; align-items: center; gap: .4rem; margin: 0; }
+.g-duree-form .g-input { width: 5rem; }
+.g-dispos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
+.g-dispos h3 { margin: 0 0 .6rem; font-size: .95rem; }
+.g-dispo-ligne { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: 0 0 .4rem; padding: .5rem .65rem; border-radius: var(--g-r); background: var(--g-soft); font-size: .82rem; }
+.g-dispo-ajout { display: grid; gap: .55rem; margin-top: .8rem; padding: .8rem; border-radius: var(--g-r); background: var(--t-rdv-bg); }
+@media (max-width: 700px) { .g-dispos { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Finance ---------- */
+.g-finance-global { min-width: 14rem; }
+.g-finance-jauge { min-width: 14rem; }
+.g-finance-note { margin: .6rem 0 0; font-size: .78rem; }
+.g-table tbody tr.is-annule td { color: var(--muted); }
+.g-table tbody tr.is-annule td strong { text-decoration: line-through; }
+.g-kpis .g-kpi strong { overflow-wrap: anywhere; }
+
+/* ---------- Téléphones internationaux (intl-tel-input) ---------- */
+.iti { display: block; width: 100%; }
+.iti input.g-input { width: 100%; }
+.iti__country-container { font-family: inherit; }
+.iti__dropdown-content { z-index: 3000; border-radius: var(--g-r); box-shadow: var(--g-shadow-lg); font-family: inherit; }
+.iti--inline-dropdown .iti__dropdown-content { z-index: 3000; }
+.g-telephone-erreur { display: block; margin-top: .25rem; color: #b3261e; font-size: .76rem; font-weight: 600; }
+
+/* ---------- Fiches détaillées (prospect, établissement, campagne) ---------- */
+.g-explorateur-aide { margin: -.3rem 0 .9rem; font-size: .84rem; }
+.g-fiche-prospect { display: grid; gap: 1rem; }
+.g-fiche-prospect .g-fiche-tete { margin: 0; }
+.g-fiche-blocs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.g-bloc-titre { display: flex; align-items: center; gap: .5rem; margin: 0 0 .8rem; font-size: .95rem; font-weight: 700; }
+.g-head-icon.is-rdv { background: var(--t-rdv-bg); color: var(--t-rdv); }
+.g-head-icon.is-ori { background: var(--t-ori-bg); color: var(--t-ori); }
+.g-head-icon.is-pro { background: var(--t-pro-bg); color: var(--t-pro); }
+.g-head-icon.is-ok { background: var(--t-ok-bg); color: var(--t-ok); }
+.g-head-icon.is-neutre { background: var(--t-neutre-bg); color: var(--t-neutre); }
+.g-dl-net { display: grid; gap: .55rem; margin: 0; }
+.g-dl-net > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .6rem; align-items: baseline; padding-bottom: .5rem; border-bottom: 1px solid #eef0f4; }
+.g-dl-net > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.g-dl-net dt { color: var(--muted); font-size: .74rem; font-weight: 600; }
+.g-dl-net dd { margin: 0; font-size: .86rem; font-weight: 600; overflow-wrap: anywhere; }
+.g-wa { margin-left: .35rem; padding: .1rem .45rem; border-radius: 10rem; background: var(--t-ok-bg); color: var(--t-ok); font-size: .7rem; font-weight: 700; text-decoration: none; }
+.g-chrono { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
+.g-chrono li { padding: .6rem .75rem; border-radius: var(--g-r); background: var(--g-soft); font-size: .84rem; }
+.g-chrono p { margin: .2rem 0 0; color: var(--ink-soft); line-height: 1.5; white-space: pre-line; }
+.g-liste-simple li > span { display: grid; }
+@media (max-width: 1024px) { .g-fiche-blocs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+    .g-fiche-blocs { grid-template-columns: minmax(0, 1fr); }
+    .g-dl-net > div { grid-template-columns: 6.5rem minmax(0, 1fr); }
+}
+.g-fiche-modifier { grid-column: 3; justify-self: end; align-self: start; }
+@media (max-width: 900px) { .g-fiche-modifier { grid-column: 1 / -1; justify-self: start; } }
+
+/* ---------- Responsive des tableaux (docs/plan-refonte-gestion-3.md, étape 18) ----------
+   Tablette (641 à 768 px) : on garde un vrai tableau, plus serré, avec défilement horizontal si besoin.
+   Téléphone (640 px et moins) : chaque ligne devient une carte en deux colonnes, libellé au-dessus de la valeur. */
+@media (min-width: 641px) and (max-width: 48rem) {
+    .g-table-wrap { overflow-x: auto; background: white; box-shadow: var(--g-shadow); border-radius: var(--g-r-lg); }
+    .g-table { display: table; min-width: 100%; }
+    .g-table thead { display: table-header-group; }
+    .g-table tbody { display: table-row-group; }
+    .g-table tbody tr { display: table-row; margin: 0; padding: 0; border-radius: 0; box-shadow: none; }
+    .g-table tbody tr:nth-child(odd) { background: white; }
+    .g-table td, .g-table th { display: table-cell; padding: .65rem .6rem; font-size: .78rem; }
+    .g-table td { border-bottom: 1px solid #eef0f4; }
+    .g-table td[data-label]::before { content: none; }
+    .g-table td.g-mobile-hide { display: table-cell; }
+    .g-table .g-cell-perso strong { white-space: normal; }
+}
+@media (max-width: 640px) {
+    .g-table tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem .8rem; padding: .8rem .85rem; border-radius: var(--g-r); }
+    .g-table td.g-cell-main, .g-table td.g-check { grid-column: 1 / -1; grid-row: auto; }
+    .g-table td[data-label]:not(.g-cell-main)::before { content: attr(data-label); display: block; margin-bottom: .1rem; color: var(--muted); font-size: .64rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    .g-table td.is-num { text-align: left; }
+    .g-table .g-progression { min-width: 0; }
+}
+@media (min-width: 641px) and (max-width: 64rem) {
+    .g-table th { white-space: normal; font-size: .62rem; letter-spacing: .04em; line-height: 1.25; }
+    .g-table td.g-cell-main { min-width: 12rem; }
+    .g-table .g-cell-perso strong { white-space: normal; overflow: visible; }
+}
+@media (min-width: 641px) { .g-table td.g-cell-main .g-cell-perso { min-width: 12.5rem; } }
+@media (max-width: 640px) {
+    .g-table td[data-label] { grid-column: auto; }
+    .g-table td.g-cell-main, .g-table td.g-check { grid-column: 1 / -1; }
+    .g-table td.g-cell-main::before { content: none !important; }
+}
+/* Téléphone : en-têtes de fiche compacts, titres de section et boutons qui passent à la ligne proprement */
+@media (max-width: 640px) {
+    .g-fiche-tete { grid-template-columns: auto minmax(0, 1fr); gap: .5rem .75rem; padding: .9rem; }
+    .g-fiche-avatar { width: 2.6rem; height: 2.6rem; border-radius: .8rem; }
+    .g-fiche-tete h2 { font-size: 1.1rem; }
+    .g-fiche-tete > .g-finance-jauge, .g-fiche-tete > .g-fiche-contact, .g-fiche-tete > .g-fiche-notes { grid-column: 1 / -1; min-width: 0; }
+    .g-section-titre { flex-wrap: wrap; }
+    .g-section-titre .g-segment { width: 100%; justify-content: space-between; }
+    .g-section-titre .g-segment a { flex: 1; text-align: center; padding: .4rem .3rem; }
+    .g-actions-page > .g-btn, .g-actions-page > button { flex: 1 1 auto; }
+    .g-actions-page .g-espace { display: none; }
+    .g-finance-global { width: 100%; }
+}
+@media (min-width: 641px) and (max-width: 64rem) { .g-table .g-sec { display: none !important; } }
+
+/* ---------- Dépenses (docs/plan-refonte-gestion-4.md, étape 22) ---------- */
+.g-depenses { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.1rem; align-items: start; }
+.g-depenses .g-section-titre { margin-top: 0; }
+.g-repartition { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.g-repartition a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .6rem; padding: .55rem .65rem; border-radius: var(--g-r); background: var(--g-soft); color: var(--ink); text-decoration: none; font-size: .82rem; }
+.g-repartition a:hover { background: var(--t-fin-bg); }
+.g-repartition strong { font-variant-numeric: tabular-nums; }
+.g-repartition-barre { grid-column: 1 / -1; height: .35rem; border-radius: 10rem; background: var(--g-hair); overflow: hidden; }
+.g-repartition-barre > span { display: block; height: 100%; border-radius: inherit; background: var(--t-fin); }
+.g-depense-montant { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+.g-depense-montant.is-annule { color: var(--muted); text-decoration: line-through; }
+@media (max-width: 1400px) { .g-depenses { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .g-depense-montant { grid-column: 1 / -1; font-size: 1.25rem; } }
+
+/* ---------- Paramètres (docs/plan-refonte-gestion-4.md, étape 23) ---------- */
+.g-parametres { margin-bottom: 1.4rem; }
+.g-parametres .g-section-titre { flex-wrap: wrap; margin-top: 0; }
+.g-parametres .g-section-titre span { font-size: .82rem; }
+.g-parametres-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .8rem; }
+.g-parametre { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .85rem; color: var(--ink); text-decoration: none; transition: transform .15s, box-shadow .15s; }
+.g-parametre:hover { transform: translateY(-2px); box-shadow: var(--g-shadow-lg); }
+.g-parametre .g-kpi-icon { background: var(--fam-bg); color: var(--fam); }
+.g-parametre strong { display: block; font-size: .92rem; }
+.g-parametre small { display: block; margin-top: .15rem; color: var(--ink-soft); font-size: .78rem; line-height: 1.45; }
+.g-parametre > .g-icon:last-child { color: var(--muted); }
+.g-retour-parametres { margin: 0 0 .9rem; }
+
+/* ---------- Gestion du personnel (docs/plan-refonte-gestion-5.md) ---------- */
+.g-avatar-photo { object-fit: cover; padding: 0; background: var(--g-soft); }
+.g-membre-form { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+.g-photo-choix { display: grid; justify-items: center; gap: .5rem; text-align: center; }
+.g-photo-apercu { display: grid; place-items: center; width: 7rem; height: 7rem; border-radius: 50%; background: var(--g-soft); color: var(--muted); overflow: hidden; }
+.g-photo-apercu img { width: 100%; height: 100%; object-fit: cover; }
+.g-photo-choix label.g-btn { cursor: pointer; }
+.g-photo-choix small { font-size: .72rem; line-height: 1.4; }
+.g-mdp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.g-mdp-outils { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.g-mdp-outils small { flex: 1 1 14rem; font-size: .74rem; }
+.g-role-acces { margin: 0; padding: .7rem .85rem; border-radius: var(--g-r); background: var(--t-rdv-bg); font-size: .82rem; line-height: 1.5; }
+.g-actions-ligne { white-space: nowrap; }
+.g-actions-ligne form { display: inline; margin: 0; }
+.g-missions { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--g-hair); }
+.g-missions > p { font-size: .8rem; }
+.g-mission-form { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .6rem; }
+.g-mission-form .g-select { flex: 1 1 14rem; }
+@media (max-width: 640px) {
+    .g-membre-form { grid-template-columns: minmax(0, 1fr); }
+    .g-mdp { grid-template-columns: minmax(0, 1fr); }
+    .g-actions-ligne { white-space: normal; }
+}
+.g-table td[data-label="Rôle"] { white-space: nowrap; }
+
+/* ---------- Listes dynamiques et modale de détail (docs/plan-refonte-affichage.md, étape 1) ---------- */
+.g-kpis button.g-kpi { border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.g-kpis button.g-kpi:hover { transform: translateY(-2px); box-shadow: var(--g-shadow); }
+.g-kpis button.g-kpi.is-actif { box-shadow: inset 0 0 0 2px var(--ink); }
+.g-liste-filtres { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 0 0 .8rem; }
+.g-liste-filtres > label { margin: 0; }
+.g-liste-filtres .g-select { min-width: 11rem; }
+.g-liste-recherche { position: relative; flex: 1 1 18rem; display: flex; align-items: center; }
+.g-liste-recherche svg { position: absolute; left: .85rem; color: #6b7280; pointer-events: none; }
+.g-liste-recherche .g-input { width: 100%; padding-left: 2.4rem; }
+[data-liste][aria-busy] [data-liste-corps] { opacity: .55; transition: opacity .15s; }
+.g-liste-pied { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; padding: .75rem 1rem; }
+.g-liste-pages { display: flex; gap: .4rem; }
+.g-table tr[data-detail] { cursor: pointer; }
+.g-table tr[data-detail]:hover td, .g-table tr[data-detail]:focus-visible td { background: var(--g-soft); }
+.g-nowrap { white-space: nowrap; }
+.g-detail .g-modal-corps { display: grid; gap: 1rem; }
+.g-detail-charge { padding: 2rem; text-align: center; color: #6b7280; }
+.g-detail-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.g-detail-infos { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .6rem; margin: 0; }
+.g-detail-infos > div { padding: .65rem .8rem; border-radius: var(--g-r-sm); background: var(--g-soft); }
+.g-detail-infos > div.g-wide { grid-column: 1 / -1; }
+.g-detail-infos dt { font-size: .78rem; color: #6b7280; }
+.g-detail-infos dd { margin: .15rem 0 0; font-weight: 500; overflow-wrap: anywhere; }
+.g-detail-titre { margin: .25rem 0 0; font-size: 1rem; }
+.g-modal-haut h2 .g-badge { margin-left: .4rem; vertical-align: middle; }
+@media (max-width: 640px) {
+    .g-liste-filtres .g-select { min-width: 0; width: 100%; }
+    .g-liste-filtres > label:not(.g-liste-recherche) { flex: 1 1 45%; }
+    .g-detail-infos { grid-template-columns: 1fr 1fr; }
+}

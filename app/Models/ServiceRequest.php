@@ -165,7 +165,7 @@ final class ServiceRequest extends Model
      * Liste de l'espace équipe, TOUJOURS limitée au périmètre du compte (Access::perimetre).
      * $vue : null (tout le périmètre), « mes » (affectés à ce compte), « a-prendre » (personne à son poste).
      */
-    public static function searchScoped(array $user, ?string $status, ?string $service, ?string $vue = null, int $limit = 200, ?string $pays = null, ?string $motif = null): array
+    public static function searchScoped(array $user, ?string $status, ?string $service, ?string $vue = null, int $limit = 200, ?string $pays = null, ?string $motif = null, array $extra = []): array
     {
         [$scope, $params] = \App\Services\Access::perimetre($user, 'r');
         // Phase 12 : pièces demandées (hors « non demandées ») et pièces reçues (déposées ou validées)
@@ -205,8 +205,88 @@ final class ServiceRequest extends Model
             $sql .= ' AND r.purpose = ?';
             $params[] = $motif;
         }
+        [$sqlPlus, $paramsPlus] = self::filtresPlus($extra);
 
-        return array_map([self::class, 'decode'], static::query($sql . ' ORDER BY r.updated_at DESC LIMIT ' . max(1, min(500, $limit)), $params)->fetchAll());
+        return array_map([self::class, 'decode'], static::query($sql . $sqlPlus . ' ORDER BY r.updated_at DESC LIMIT ' . max(1, min(500, $limit)), [...$params, ...$paramsPlus])->fetchAll());
+    }
+
+    /**
+     * Filtres complémentaires de la liste des dossiers (docs/plan-refonte-gestion-2.md, étape 9) :
+     * établissement (fiche de demande ou résultats d'admission), conseiller responsable, période d'ouverture,
+     * pièces (incomplètes, à vérifier) et paiement en retard (références fournies).
+     */
+    private static function filtresPlus(array $f): array
+    {
+        $sql = '';
+        $params = [];
+        if (($f['q'] ?? '') !== '') {
+            // Recherche en temps réel (docs/plan-refonte-affichage.md) : nom, référence, e-mail, téléphone
+            $motif = '%' . addcslashes(mb_strtolower($f['q']), '\%_') . '%';
+            $sql .= " AND (LOWER(CONCAT(r.first_name, ' ', r.last_name)) LIKE ? OR LOWER(CONCAT(r.last_name, ' ', r.first_name)) LIKE ? OR LOWER(r.reference) LIKE ? OR LOWER(r.email) LIKE ?";
+            array_push($params, $motif, $motif, $motif, $motif);
+            $chiffres = preg_replace('/\D/', '', $f['q']);
+            if (strlen($chiffres) >= 4) {
+                $sql .= ' OR REPLACE(r.phone, \' \', \'\') LIKE ?';
+                $params[] = '%' . $chiffres . '%';
+            }
+            $sql .= ')';
+        }
+        if (($f['etablissement'] ?? '') !== '') {
+            $sql .= " AND (JSON_UNQUOTE(JSON_EXTRACT(r.details, '$.school')) = ? OR EXISTS (SELECT 1 FROM request_admission_results ar WHERE ar.request_id = r.id AND ar.institution = ?))";
+            array_push($params, $f['etablissement'], $f['etablissement']);
+        }
+        if ((int) ($f['conseiller'] ?? 0) > 0) {
+            $sql .= ' AND EXISTS (SELECT 1 FROM request_assignments ca WHERE ca.request_id = r.id AND ca.user_id = ?)';
+            $params[] = (int) $f['conseiller'];
+        }
+        if (in_array((int) ($f['periode'] ?? 0), [7, 30, 90, 365], true)) {
+            $sql .= ' AND r.created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ' . (int) $f['periode'] . ' DAY)';
+        }
+        if (($f['pieces'] ?? '') === 'incompletes') {
+            $sql .= " AND EXISTS (SELECT 1 FROM request_requirements pq WHERE pq.request_id = r.id AND pq.optional = 0 AND pq.status IN ('manquante', 'refusee'))";
+        } elseif (($f['pieces'] ?? '') === 'a-verifier') {
+            $sql .= " AND EXISTS (SELECT 1 FROM request_requirements pq WHERE pq.request_id = r.id AND pq.status = 'deposee')";
+        }
+        // Services (docs/plan-refonte-gestion-4.md, étape 21) : orientation et traitement d'après les affectations par poste
+        $aPoste = static fn (string $poste): string => "EXISTS (SELECT 1 FROM request_assignments sp WHERE sp.request_id = r.id AND sp.poste = '{$poste}')";
+        $sql .= match ($f['service_poste'] ?? '') {
+            'a-orienter' => ' AND ' . $aPoste('orientation') . ' AND NOT ' . $aPoste('traitement') . " AND r.status NOT IN ('terminee', 'annulee')",
+            'orientes' => ' AND ' . $aPoste('orientation') . ' AND (' . $aPoste('traitement') . " OR r.status = 'terminee')",
+            'traitement' => ' AND ' . $aPoste('traitement') . " AND r.status NOT IN ('terminee', 'annulee')",
+            default => '',
+        };
+        if (isset($f['references']) && is_array($f['references'])) {
+            if ($f['references'] === []) {
+                $sql .= ' AND 1 = 0';
+            } else {
+                $sql .= ' AND r.reference IN (' . implode(',', array_fill(0, count($f['references']), '?')) . ')';
+                array_push($params, ...$f['references']);
+            }
+        }
+
+        return [$sql, $params];
+    }
+
+    /** Établissements cités dans les dossiers du périmètre (fiche de demande et résultats d'admission), pour le filtre. */
+    public static function etablissementsScoped(array $user): array
+    {
+        [$scope, $params] = \App\Services\Access::perimetre($user, 'r');
+        $noms = static::query("SELECT DISTINCT JSON_UNQUOTE(JSON_EXTRACT(r.details, '$.school')) FROM service_requests r
+            WHERE {$scope} AND JSON_EXTRACT(r.details, '$.school') IS NOT NULL
+            UNION SELECT DISTINCT ar.institution FROM request_admission_results ar JOIN service_requests r ON r.id = ar.request_id WHERE {$scope}", [...$params, ...$params])->fetchAll(\PDO::FETCH_COLUMN);
+        $noms = array_values(array_unique(array_filter(array_map('trim', $noms), static fn (string $n): bool => $n !== '' && $n !== 'null')));
+        sort($noms, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return $noms;
+    }
+
+    /** Nombre de dossiers ouverts du périmètre qui ont une pièce déposée à vérifier. */
+    public static function aVerifierScoped(array $user): int
+    {
+        [$scope, $params] = \App\Services\Access::perimetre($user, 'r');
+
+        return (int) static::query("SELECT COUNT(*) FROM service_requests r WHERE {$scope} AND r.status NOT IN ('terminee', 'annulee')
+            AND EXISTS (SELECT 1 FROM request_requirements q WHERE q.request_id = r.id AND q.status = 'deposee')", $params)->fetchColumn();
     }
 
     /** @return array<string, int> Dossiers du périmètre par statut */

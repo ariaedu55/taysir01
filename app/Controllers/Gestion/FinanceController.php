@@ -55,6 +55,10 @@ final class FinanceController extends EspaceController
         $request = $this->request($reference);
         $action = FormInput::text('action', 20);
         $back = '/gestion/dossiers/' . $request['reference'] . '/finance/';
+        // Depuis le panneau de Soldes et échéances : retour sur cette page, finance du dossier rouverte
+        if ((string) ($_POST['retour'] ?? '') === '/gestion/finance/?dossier=' . $request['reference']) {
+            $back = '/gestion/finance/?dossier=' . $request['reference'];
+        }
         $actor = Auth::user();
         if ($action === 'cancel' && !Auth::hasRole('admin')) {
             $this->refuser('finance', $reference, 'annulation réservée à l’administration');
@@ -114,6 +118,8 @@ final class FinanceController extends EspaceController
             });
         } catch (DomainException $exception) {
             Session::flash('_errors', ['finance' => $exception->getMessage()]);
+            // La modale de l'action (devis, échéance, règlement, annulation) se rouvre avec la saisie
+            Session::flash('_old_input', array_intersect_key($_POST, array_flip(['action', 'title', 'amount', 'date', 'method', 'receipt', 'reason'])));
             redirect_to($back);
         }
         Session::flash('_success', $changed ? 'Opération enregistrée.' : 'Opération déjà enregistrée.');

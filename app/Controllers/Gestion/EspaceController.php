@@ -17,6 +17,12 @@ abstract class EspaceController extends Controller
     {
         require_once BASE_PATH . '/app/Views/gestion/icones.php';
         require_once BASE_PATH . '/app/Views/gestion/outils.php';
+        // Explorateur en cascade (docs/plan-refonte-gestion-3.md, étape 14) : la fiche seule, chargée dans un panneau
+        if (isset($_GET['fragment'])) {
+            header('Cache-Control: private, no-store');
+            $this->render('gestion/' . $view, $data + ['title' => $title, 'me' => Auth::user(), 'fragment' => true], null);
+            return;
+        }
         $this->render('gestion/' . $view, $data + [
             'title' => $title,
             'me' => Auth::user(),

@@ -26,7 +26,29 @@ use OutOfBoundsException;
  */
 final class DossierController extends EspaceController
 {
-    public function index(): void
+    /** Service orientation et service traitement (docs/plan-refonte-gestion-4.md, étape 21) : la liste des dossiers préfiltrée. */
+    public function orientation(): void
+    {
+        $this->index('a-orienter', 'service-orientation', 'Élèves à orienter', '/gestion/orientation/');
+    }
+
+    public function orientes(): void
+    {
+        $this->index('orientes', 'service-orientation', 'Élèves orientés', '/gestion/orientation/orientes/');
+    }
+
+    public function traitement(): void
+    {
+        $this->index('traitement', 'service-traitement', 'Clients en traitement', '/gestion/traitement/');
+    }
+
+    public function piecesAVerifier(): void
+    {
+        $_GET['pieces'] = 'a-verifier';
+        $this->index('', 'service-traitement', 'Pièces à vérifier', '/gestion/traitement/pieces/');
+    }
+
+    public function index(string $servicePoste = '', string $actif = 'dossiers', string $titre = 'Dossiers', string $racine = '/gestion/dossiers/'): void
     {
         $me = Auth::user();
         $vue = in_array($this->filter('vue'), ['mes', 'a-prendre'], true) ? $this->filter('vue') : null;
@@ -35,18 +57,61 @@ final class DossierController extends EspaceController
         // Phase 12 : filtres pays et motif
         $pays = $this->filter('pays');
         $motif = $this->filter('motif');
+        // Étape 9 (docs/plan-refonte-gestion-2.md) : établissement, conseiller, période, pièces, paiement en retard
+        $extra = [
+            'etablissement' => mb_substr(trim((string) ($this->filter('etablissement') ?? '')), 0, 190),
+            'conseiller' => (int) ($this->filter('conseiller') ?? 0),
+            'periode' => (int) ($this->filter('periode') ?? 0),
+            'pieces' => in_array($this->filter('pieces'), ['incompletes', 'a-verifier'], true) ? $this->filter('pieces') : '',
+            'service_poste' => $servicePoste,
+            'q' => mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 80),
+        ];
+        $finance = Access::peut($me, 'finance');
+        $retards = [];
+        if ($finance) {
+            $zone = \App\Models\Appointment::zone(isset($me['agency_id']) ? (int) $me['agency_id'] : null);
+            $retards = array_column(\App\Models\CaseFinance::synthese((new \DateTimeImmutable('now', $zone))->format('Y-m-d'), 'retard', '', 1000), 'reference');
+            if ($this->filter('paiement') === 'retard') {
+                $extra['references'] = $retards;
+            }
+        }
+        $affectable = array_intersect(Access::postes($me), array_keys(Access::AFFECTATIONS)) !== [];
+        $perimetreRefs = $finance ? array_column(ServiceRequest::searchScoped($me, null, null, null, 500), 'reference') : [];
 
-        $this->page('dossiers', 'dossiers', 'Dossiers', [
-            'dossiers' => ServiceRequest::searchScoped($me, $status, $service, $vue, 200, $pays, $motif),
-            'counts' => ServiceRequest::countsScoped($me),
+        // Liste dynamique (docs/plan-refonte-affichage.md) : 30 dossiers par page, lignes rechargées en AJAX
+        $tous = ServiceRequest::searchScoped($me, $status, $service, $vue, 500, $pays, $motif, $extra);
+        $pages = max(1, (int) ceil(count($tous) / 30));
+        $page = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
+        $liste = ['dossiers' => array_slice($tous, ($page - 1) * 30, 30), 'total' => count($tous), 'pageCourante' => $page, 'pages' => $pages,
+            'titres' => array_column(ServiceRequest::services(), 'title', 'key'), 'vue' => $vue];
+        if (isset($_GET['liste'])) {
+            require_once BASE_PATH . '/app/Views/gestion/icones.php';
+            require_once BASE_PATH . '/app/Views/gestion/outils.php';
+            header('Cache-Control: private, no-store');
+            $this->render('gestion/dossiers-liste', $liste, null);
+            return;
+        }
+        $this->page('dossiers', $actif, $titre, $liste + [
+            'racine' => $racine,
+            'servicePoste' => $servicePoste,
+            'q' => $extra['q'],
+            // Page de service : les mini-cartes comptent les dossiers du service
+            'counts' => $servicePoste === '' ? ServiceRequest::countsScoped($me)
+                : array_count_values(array_column(ServiceRequest::searchScoped($me, null, null, null, 500, null, null, ['service_poste' => $servicePoste]), 'status')),
             'vue' => $vue,
             'status' => $status,
             'service' => $service,
             'pays' => $pays,
             'motif' => $motif,
+            'extra' => $extra + ['paiement' => $this->filter('paiement') === 'retard' ? 'retard' : ''],
             'paysCouverts' => \App\Services\Demarches::pays(),
             'services' => ServiceRequest::services(),
-            'affectable' => array_intersect(Access::postes($me), array_keys(Access::AFFECTATIONS)) !== [],
+            'affectable' => $affectable,
+            'aPrendre' => $affectable ? count(ServiceRequest::searchScoped($me, null, null, 'a-prendre', 500)) : null,
+            'aVerifier' => ServiceRequest::aVerifierScoped($me),
+            'enRetard' => $finance ? count(array_intersect($retards, $perimetreRefs)) : null,
+            'etablissements' => ServiceRequest::etablissementsScoped($me),
+            'conseillers' => array_values(array_filter(\App\Models\User::staff(true), static fn (array $u): bool => array_key_exists($u['role'], Access::AFFECTATIONS) || $u['role'] === 'admin')),
         ]);
     }
 
@@ -58,7 +123,7 @@ final class DossierController extends EspaceController
         $responsable = Access::estResponsable($me, $affectations);
         $isOpen = RequestRequirement::isOpen($request);
 
-        $this->page('dossier', 'dossiers', $request['first_name'] . ' ' . $request['last_name'] . ' · ' . $request['reference'], [
+        $this->page(isset($_GET['fragment']) ? 'dossier-modale' : 'dossier', 'dossiers', $request['first_name'] . ' ' . $request['last_name'] . ' · ' . $request['reference'], [
             'request' => $request,
             'service' => ServiceRequest::service($request['service']),
             'affectations' => $affectations,

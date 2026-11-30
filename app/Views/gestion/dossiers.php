@@ -1,92 +1,90 @@
 <?php
 /**
- * Liste des dossiers (/gestion/dossiers/), toujours limitée au périmètre du compte (docs/gestion-phase-1.md, 1B).
+ * Listes de dossiers (/gestion/dossiers/ et pages des services orientation et traitement), limitées au périmètre du
+ * compte. docs/plan-refonte-affichage.md, étape 3 : mini-cartes qui filtrent en AJAX, recherche en temps réel,
+ * filtres utiles seulement, 4 colonnes, pagination AJAX, dossier ouvert en modale.
  *
- * @var list<array> $dossiers
- * @var array       $counts    Dossiers du périmètre par statut
+ * @var list<array> $dossiers   page courante (30)
+ * @var int         $total, $pageCourante, $pages
+ * @var array       $counts     dossiers du périmètre par statut
  * @var string|null $vue, $status, $service
+ * @var string      $q
+ * @var array       $extra      conseiller, pieces, paiement…
  * @var list<array> $services
  * @var bool        $affectable
+ * @var int|null    $aPrendre, $enRetard
+ * @var int         $aVerifier
+ * @var list<array> $conseillers
  */
 use App\Models\ServiceRequest;
-use App\Services\Access;
 
-$total = array_sum($counts);
-$params = ['vue' => $vue, 'statut' => $status, 'service' => $service, 'pays' => $pays ?? null, 'motif' => $motif ?? null];
-$motifsParService = array_filter(array_column($services, 'purposes', 'key'));
-$vues = ['' => 'Tout mon périmètre'];
-if ($affectable) {
-    $vues += ['mes' => 'Mes dossiers', 'a-prendre' => 'À prendre'];
+$root = $racine ?? '/gestion/dossiers/';
+$nombreTotal = array_sum($counts);
+$vide = ['statut' => '', 'vue' => '', 'pieces' => '', 'paiement' => ''];
+$poser = static fn (array $p): string => http_build_query($p + $vide);
+$cartes = [
+    [$poser([]), 'Tous les dossiers', $nombreTotal, 'folder', 'neutre'],
+    [$poser(['statut' => 'nouvelle']), 'Nouveaux', (int) ($counts['nouvelle'] ?? 0), 'inbox', 'rdv'],
+    [$poser(['statut' => 'en-cours']), 'En cours', (int) ($counts['en-cours'] ?? 0), 'clock', 'ech'],
+    [$poser(['statut' => 'attente-client']), 'En attente du client', (int) ($counts['attente-client'] ?? 0), 'chat', 'ori'],
+    [$poser(['statut' => 'terminee']), 'Terminés', (int) ($counts['terminee'] ?? 0), 'check', 'ok'],
+];
+if ($aPrendre !== null) {
+    $cartes[] = [$poser(['vue' => 'a-prendre']), 'À prendre', $aPrendre, 'queue', 'jour'];
 }
-$titres = [];
-foreach ($services as $s) {
-    $titres[$s['key']] = $s['title'];
+if ($root !== '/gestion/traitement/pieces/') {
+    $cartes[] = [$poser(['pieces' => 'a-verifier']), 'Pièces à vérifier', $aVerifier, 'file', 'pro'];
 }
+if ($enRetard !== null) {
+    $cartes[] = [$poser(['paiement' => 'retard']), 'Paiement en retard', $enRetard, 'wallet', 'urgent'];
+}
+$aides = [
+    'a-orienter' => 'Dossiers confiés à l’orientation (dans sa file ou à une personne), pas encore transmis au traitement.',
+    'orientes' => 'Dossiers passés par l’orientation et transmis au traitement, ou clos.',
+    'traitement' => 'Dossiers confiés au traitement, encore ouverts.',
+];
 ?>
-<form class="g-toolbar" method="get" action="<?= e(url('/gestion/dossiers/')) ?>">
-    <div class="g-views" role="group" aria-label="Vues">
-        <?php foreach ($vues as $cle => $label): ?>
-            <a class="g-view-link" href="<?= e(g_filtre('/gestion/dossiers/', ['vue' => $cle] + $params)) ?>"<?= ($vue ?? '') === $cle ? ' aria-current="true"' : '' ?>><?= e($label) ?><?= $cle === '' ? '<span>' . (int) $total . '</span>' : '' ?></a>
-        <?php endforeach; ?>
-    </div>
-    <?php if ($vue !== null): ?><input type="hidden" name="vue" value="<?= e($vue) ?>"><?php endif; ?>
-    <label class="sr-only" for="f-statut">Statut</label>
-    <select class="g-select" id="f-statut" name="statut" onchange="this.form.submit()">
-        <option value="">Tous les statuts</option>
-        <?php foreach (ServiceRequest::STATUSES as $cle => [, $court]): ?>
-            <option value="<?= e($cle) ?>"<?= $status === $cle ? ' selected' : '' ?>><?= e($court) ?> (<?= (int) ($counts[$cle] ?? 0) ?>)</option>
-        <?php endforeach; ?>
-    </select>
-    <label class="sr-only" for="f-service">Service</label>
-    <select class="g-select" id="f-service" name="service" onchange="this.form.submit()">
-        <option value="">Tous les services</option>
-        <?php foreach ($services as $s): ?>
-            <option value="<?= e($s['key']) ?>"<?= $service === $s['key'] ? ' selected' : '' ?>><?= e($s['title']) ?></option>
-        <?php endforeach; ?>
-    </select>
-    <?php // Phase 12 : pays et motif de la démarche ?>
-    <label class="sr-only" for="f-pays">Pays</label>
-    <select class="g-select" id="f-pays" name="pays" onchange="this.form.submit()">
-        <option value="">Tous les pays</option>
-        <?php foreach ($paysCouverts ?? [] as $nomPays): ?><option value="<?= e($nomPays) ?>"<?= ($pays ?? null) === $nomPays ? ' selected' : '' ?>><?= e($nomPays) ?></option><?php endforeach; ?>
-    </select>
-    <label class="sr-only" for="f-motif">Motif</label>
-    <select class="g-select" id="f-motif" name="motif" onchange="this.form.submit()">
-        <option value="">Tous les motifs</option>
-        <?php foreach ($motifsParService as $cleService => $motifsService): ?>
-            <optgroup label="<?= e($titres[$cleService] ?? $cleService) ?>"><?php foreach ($motifsService as $cleMotif => $libMotif): ?><option value="<?= e($cleMotif) ?>"<?= ($motif ?? null) === $cleMotif ? ' selected' : '' ?>><?= e($libMotif) ?></option><?php endforeach; ?></optgroup>
-        <?php endforeach; ?>
-    </select>
-    <noscript><button class="g-btn" type="submit">Filtrer</button></noscript>
-</form>
+<?php if ($root !== '/gestion/dossiers/'): ?>
+    <p class="g-muted g-explorateur-aide"><?= e($aides[$servicePoste] ?? 'Dossiers dont une pièce déposée attend la vérification.') ?></p>
+<?php endif; ?>
+<div class="g-actions-page">
+    <a class="g-btn g-btn-primary" href="<?= e(url('/gestion/personnes/')) ?>" title="Un dossier s’ouvre depuis la fiche du client"><?= gestion_icone('plus', 16) ?> Ouvrir un dossier</a>
+</div>
 
-<div class="g-table-wrap">
-    <?php if ($dossiers === []): ?>
-        <p class="g-empty"><?= $vue === 'mes' ? 'Aucun dossier ne vous est affecté.' : ($vue === 'a-prendre' ? 'Aucun dossier à prendre.' : 'Aucun dossier pour ces filtres.') ?></p>
-    <?php else: ?>
-        <table class="g-table">
-            <thead>
-                <tr><th>Personne et dossier</th><th>Démarche</th><th>Statut</th><th>Responsables</th><th>Pièces</th><th>Mis à jour</th></tr>
-            </thead>
-            <tbody>
-                <?php foreach ($dossiers as $r): ?>
-                    <?php $responsables = g_responsables($r['responsables']); ?>
-                    <tr>
-                        <td class="g-cell-main"><a class="g-row-link" href="<?= e(url('/gestion/dossiers/' . $r['reference'] . '/')) ?>"><strong><?= e($r['first_name'] . ' ' . $r['last_name']) ?></strong></a><span><?= e($r['reference']) ?></span></td>
-                        <td data-label="Démarche"><?= e(App\Services\Demarches::libelle($r['service'], $r['destination'], $r['purpose'] ?? null)) ?></td>
-                        <td><?= g_badge(ServiceRequest::statusLabel($r['status'], true), ServiceRequest::statusTone($r['status'])) ?></td>
-                        <td data-label="Responsables">
-                            <?php if ($responsables === []): ?>
-                                <span class="g-badge is-alerte"><span class="g-dot is-alerte"></span>À prendre</span>
-                            <?php else: ?>
-                                <?php foreach ($responsables as $poste => $nom): ?><span class="g-person"><small><?= e(Access::AFFECTATIONS[$poste] ?? $poste) ?></small><?= e($nom) ?></span><?php endforeach; ?>
-                            <?php endif; ?>
-                        </td>
-                        <td class="g-mobile-hide"><?php if ((int) $r['pieces_total'] > 0): ?><?= g_badge((int) $r['pieces_recues'] . '/' . (int) $r['pieces_total'], (int) $r['pieces_recues'] >= (int) $r['pieces_total'] ? 'green' : 'grey') ?><?php else: ?><?= (int) $r['document_count'] ?><?php endif; ?></td>
-                        <td data-label="Mis à jour"><?= e(g_date($r['updated_at'])) ?></td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    <?php endif; ?>
+<div data-liste="<?= e(url($root)) ?>" data-liste-detail="<?= e(url('/gestion/dossiers/{id}/')) ?>">
+<section class="g-kpis" aria-label="Indicateurs des dossiers">
+    <?php foreach ($cartes as [$poserCarte, $libelle, $nombre, $icone, $ton]): ?>
+        <button class="g-kpi is-<?= e($ton) ?>" type="button" data-liste-poser="<?= e($poserCarte) ?>"><span class="g-kpi-icon"><?= gestion_icone($icone) ?></span><strong><?= (int) $nombre ?></strong><span class="g-kpi-label"><?= e($libelle) ?></span></button>
+    <?php endforeach; ?>
+</section>
+
+<section aria-labelledby="liste-dossiers">
+    <div class="g-section-titre"><h2 id="liste-dossiers"><span class="g-head-icon" aria-hidden="true"><?= gestion_icone('folder', 18) ?></span>Liste des dossiers</h2></div>
+    <form class="g-liste-filtres" data-liste-filtres role="search">
+        <input type="hidden" name="liste" value="1">
+        <input type="hidden" name="pieces" value="<?= e($extra['pieces']) ?>">
+        <input type="hidden" name="paiement" value="<?= e($extra['paiement']) ?>">
+        <label class="g-liste-recherche"><span class="sr-only">Rechercher un dossier</span><?= gestion_icone('search', 16) ?><input class="g-input" type="search" name="q" value="<?= e($q) ?>" placeholder="Nom, référence, e-mail ou téléphone" autocomplete="off"></label>
+        <label><span class="sr-only">Statut</span><select class="g-select" name="statut"><option value="">Tous les statuts</option>
+            <?php foreach (ServiceRequest::STATUSES as $cle => [, $court]): ?><option value="<?= e($cle) ?>"<?= $status === $cle ? ' selected' : '' ?>><?= e($court) ?></option><?php endforeach; ?>
+        </select></label>
+        <?php if ($root === '/gestion/dossiers/'): ?>
+            <label><span class="sr-only">Service</span><select class="g-select" name="service"><option value="">Tous les services</option>
+                <?php foreach ($services as $s): ?><option value="<?= e($s['key']) ?>"<?= $service === $s['key'] ? ' selected' : '' ?>><?= e($s['title']) ?></option><?php endforeach; ?>
+            </select></label>
+        <?php endif; ?>
+        <?php if ($affectable): ?>
+            <label><span class="sr-only">Responsable</span><select class="g-select" name="vue">
+                <?php foreach (['' => 'Tout mon périmètre', 'mes' => 'Mes dossiers', 'a-prendre' => 'À prendre'] as $cle => $lib): ?><option value="<?= e($cle) ?>"<?= ($vue ?? '') === $cle ? ' selected' : '' ?>><?= e($lib) ?></option><?php endforeach; ?>
+            </select></label>
+        <?php else: ?>
+            <label><span class="sr-only">Responsable</span><select class="g-select" name="conseiller"><option value="">Tous les responsables</option>
+                <?php foreach ($conseillers as $c): ?><option value="<?= (int) $c['id'] ?>"<?= $extra['conseiller'] === (int) $c['id'] ? ' selected' : '' ?>><?= e($c['first_name'] . ' ' . $c['last_name']) ?></option><?php endforeach; ?>
+            </select></label>
+        <?php endif; ?>
+    </form>
+    <div class="g-table-wrap" data-liste-corps>
+        <?php require __DIR__ . '/dossiers-liste.php'; ?>
+    </div>
+</section>
 </div>

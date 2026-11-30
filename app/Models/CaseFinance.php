@@ -21,8 +21,10 @@ final class CaseFinance extends Model
         return [
             'quote' => static::query('SELECT * FROM finance_quotes WHERE request_id = ?', [$requestId])->fetch() ?: null,
             'installments' => static::query('SELECT * FROM finance_installments WHERE request_id = ? ORDER BY due_date', [$requestId])->fetchAll(),
-            'payments' => static::query('SELECT p.*, c.cancelled_at, c.reason FROM finance_payments p LEFT JOIN finance_cancellations c ON c.payment_id = p.id
-                WHERE p.request_id = ? ORDER BY p.id DESC', [$requestId])->fetchAll(),
+            'payments' => static::query("SELECT p.*, c.cancelled_at, c.reason, CONCAT(u.first_name, ' ', u.last_name) AS recorded_name,
+                CONCAT(v.first_name, ' ', v.last_name) AS cancelled_name FROM finance_payments p LEFT JOIN finance_cancellations c ON c.payment_id = p.id
+                LEFT JOIN users u ON u.id = p.recorded_by LEFT JOIN users v ON v.id = c.cancelled_by
+                WHERE p.request_id = ? ORDER BY p.received_on DESC, p.id DESC", [$requestId])->fetchAll(),
         ];
     }
 

@@ -12,7 +12,9 @@
  */
 $nombre = static fn (int|string $n): string => number_format((int) $n, 0, ',', ' ');
 $moisFr = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-$libelleMois = static fn (string $d): string => $moisFr[(int) substr($d, 5, 2) - 1] . ' ' . substr($d, 2, 2);
+$libelleMois = static fn (string $d): string => $moisFr[(int) substr($d, 5, 2) - 1] . ' ' . substr($d, 0, 4);
+// Axe des graphiques : le mois seul, l'année au premier mois et en janvier (lisible même dans une colonne étroite)
+$moisCourt = static fn (string $d, int $i): string => rtrim($moisFr[(int) substr($d, 5, 2) - 1], '.') . ($i === 0 || substr($d, 5, 2) === '01' ? ' ' . substr($d, 2, 2) : '');
 $maxDossiers = max(1, ...array_column($mensuel, 'dossiers'));
 $maxEncaisse = max(1, ...array_column($mensuel, 'encaisse'));
 $taux = $prospects['nouveaux'] > 0 ? (int) round(100 * $prospects['transmis'] / $prospects['nouveaux']) : 0;
@@ -26,20 +28,20 @@ $rdvLibelles = ['honore' => ['Honorés', 'green'], 'absent' => ['Absents', 'oran
     <div class="g-kpi is-ech"><span class="g-kpi-icon" aria-hidden="true"><?= gestion_icone('alert', 20) ?></span><strong><?= e($nombre($kpis['reste'])) ?></strong><span class="g-kpi-label">Reste à encaisser (FCFA)</span></div>
 </div>
 
-<div class="g-grid g-grid-2">
+<div class="g-grid g-grid-egal">
     <section class="g-card is-rdv" aria-labelledby="pil-dossiers">
         <div class="g-card-head"><h3 id="pil-dossiers"><span class="g-head-icon" aria-hidden="true"><?= gestion_icone('folder', 18) ?></span>Dossiers ouverts, 12 mois</h3></div>
         <ol class="g-barres" aria-label="Dossiers ouverts par mois">
-            <?php foreach ($mensuel as $m): ?>
-                <li><span class="g-barre" style="--h: <?= (int) round(100 * $m['dossiers'] / $maxDossiers) ?>%"></span><strong><?= (int) $m['dossiers'] ?></strong><small><?= e($libelleMois($m['mois'])) ?></small></li>
+            <?php $i = 0; foreach ($mensuel as $m): ?>
+                <li title="<?= e($libelleMois($m['mois']) . ' : ' . (int) $m['dossiers'] . ' dossier(s)') ?>"><strong><?= (int) $m['dossiers'] > 0 ? (int) $m['dossiers'] : '' ?></strong><span class="g-barre" style="--h: <?= (int) round(100 * $m['dossiers'] / $maxDossiers) ?>%"></span><small><?= e($moisCourt($m['mois'], $i++)) ?></small></li>
             <?php endforeach; ?>
         </ol>
     </section>
     <section class="g-card is-fin" aria-labelledby="pil-encaisse">
         <div class="g-card-head"><h3 id="pil-encaisse"><span class="g-head-icon" aria-hidden="true"><?= gestion_icone('chart', 18) ?></span>Encaissé, 12 mois (milliers de FCFA)</h3></div>
         <ol class="g-barres" aria-label="Encaissements par mois">
-            <?php foreach ($mensuel as $m): ?>
-                <li><span class="g-barre" style="--h: <?= (int) round(100 * $m['encaisse'] / $maxEncaisse) ?>%"></span><strong><?= e($nombre(intdiv((int) $m['encaisse'], 1000))) ?></strong><small><?= e($libelleMois($m['mois'])) ?></small></li>
+            <?php $i = 0; foreach ($mensuel as $m): ?>
+                <li title="<?= e($libelleMois($m['mois']) . ' : ' . $nombre((int) $m['encaisse']) . ' FCFA') ?>"><strong><?= (int) $m['encaisse'] > 0 ? e($nombre(intdiv((int) $m['encaisse'], 1000))) : '' ?></strong><span class="g-barre" style="--h: <?= (int) round(100 * $m['encaisse'] / $maxEncaisse) ?>%"></span><small><?= e($moisCourt($m['mois'], $i++)) ?></small></li>
             <?php endforeach; ?>
         </ol>
     </section>

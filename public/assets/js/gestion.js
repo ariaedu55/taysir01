@@ -451,3 +451,18 @@
         }
     });
 })();
+
+/* Formulaires repliés derrière un bouton (data-ouvrir="id") : ouvre, fait défiler et place le curseur dans le premier champ. */
+document.querySelectorAll('[data-ouvrir]').forEach((bouton) => {
+    const cible = document.getElementById(bouton.dataset.ouvrir);
+    if (!cible) return;
+    bouton.addEventListener('click', () => {
+        const ouvrir = cible.hidden;
+        cible.hidden = !ouvrir;
+        bouton.setAttribute('aria-expanded', String(ouvrir));
+        if (ouvrir) {
+            cible.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+            cible.querySelector('input:not([type=hidden]), select, textarea')?.focus({ preventScroll: true });
+        }
+    });
+});

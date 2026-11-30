@@ -12,7 +12,8 @@ final class ProspectImport
 {
     public const MAX_ROWS = 500;
     private const MAX_BYTES = 2_000_000;
-    private const HEADERS = ['prenom' => 'first_name', 'nom' => 'last_name', 'telephone' => 'phone', 'email' => 'email', 'niveau' => 'level'];
+    private const HEADERS = ['prenom' => 'first_name', 'nom' => 'last_name', 'telephone' => 'phone', 'email' => 'email', 'niveau' => 'level',
+        'telephone parent' => 'parent_phone', 'telephone du parent' => 'parent_phone', 'parent' => 'parent_name', 'nom du parent' => 'parent_name'];
 
     public static function read(array $file): array
     {
@@ -58,6 +59,13 @@ final class ProspectImport
     public static function validate(array $data): array
     {
         $fields = [];
+        // Étape 13 : contact du parent (facultatif) et numéros au format E.164
+        $parentName = trim((string) ($data['parent_name'] ?? ''));
+        $parentPhone = \App\Services\FormInput::e164((string) ($data['parent_phone'] ?? ''));
+        if ($parentPhone === null || mb_strlen($parentName) > 120 || preg_match('/[\x00-\x1f]/', $parentName)) {
+            throw new DomainException('Téléphone ou nom du parent invalide.');
+        }
+        $data['phone'] = \App\Services\FormInput::e164((string) ($data['phone'] ?? '')) ?? (string) ($data['phone'] ?? '');
         foreach (['first_name' => 80, 'last_name' => 80, 'level' => 80, 'email' => 190, 'phone' => 30] as $key => $max) {
             $value = trim((string) ($data[$key] ?? ''));
             if (!mb_check_encoding($value, 'UTF-8') || mb_strlen($value) > $max || preg_match('/[\x00-\x1f]/', $value)) {
@@ -74,10 +82,11 @@ final class ProspectImport
             || ($fields['phone'] !== '' && (!preg_match('/\A[+0-9(). -]+\z/', $fields['phone']) || strlen($phone) < 8 || strlen($phone) > 15))) {
             throw new DomainException('Adresse e-mail ou téléphone invalide.');
         }
-        if ($email === '' && $phone === '') {
-            throw new DomainException('Renseignez un téléphone ou un e-mail.');
+        if ($email === '' && $phone === '' && $parentPhone === '') {
+            throw new DomainException('Renseignez un téléphone (élève ou parent) ou un e-mail.');
         }
-        return array_replace($fields, ['email' => $email, 'phone' => str_starts_with($fields['phone'], '+') ? '+' . $phone : $phone]);
+        return array_replace($fields, ['email' => $email, 'phone' => str_starts_with($fields['phone'], '+') ? '+' . $phone : $phone,
+            'parent_name' => $parentName, 'parent_phone' => $parentPhone]);
     }
 
     private static function csv(string $path): array

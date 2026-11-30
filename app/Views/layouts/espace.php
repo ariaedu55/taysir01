@@ -31,8 +31,13 @@ $flashes = array_filter(['ok' => Session::get('_success'), 'info' => Session::ge
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/gestion.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/notifications.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/pop-ups.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/gestion-refonte.css')) ?>">
     <?php foreach ($styles ?? [] as $sheet): ?><link rel="stylesheet" href="<?= e(asset($sheet)) ?>"><?php endforeach; ?>
     <script src="<?= e(asset('js/gestion.js')) ?>" defer></script>
+    <script src="<?= e(asset('js/gestion-refonte.js')) ?>" defer></script>
+    <script src="<?= e(asset('js/telephone.js')) ?>" defer></script>
+    <script src="<?= e(asset('js/liste-dynamique.js')) ?>" defer></script>
     <?php foreach ($scripts ?? [] as $script): ?><script src="<?= e(asset($script)) ?>" defer></script><?php endforeach; ?>
 </head>
 <body class="g-body">
@@ -106,6 +111,7 @@ $flashes = array_filter(['ok' => Session::get('_success'), 'info' => Session::ge
             <?php foreach ($flashes as $ton => $message): ?>
                 <p class="g-flash is-<?= $ton === 'ok' ? 'ok' : 'rdv' ?>" role="status"><?= gestion_icone($ton === 'ok' ? 'check' : 'alert', 17) ?> <?= e($message) ?></p>
             <?php endforeach; ?>
+            <?php if ($c['actif'] === 'parametres' && !str_starts_with((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH), '/gestion/parametres')): ?><p class="g-retour-parametres"><a class="g-btn g-btn-sm" href="<?= e(url('/gestion/parametres/')) ?>"><?= gestion_icone('collapse', 14) ?> Paramètres</a></p><?php endif; ?>
             <?= $slot ?>
         </main>
     </div>
@@ -136,5 +142,6 @@ $flashes = array_filter(['ok' => Session::get('_success'), 'info' => Session::ge
     </div>
 <?php endif; ?>
 <div class="g-toasts" aria-live="polite" data-g-toasts></div>
+    <?php partial('pop-ups'); ?>
 </body>
 </html>

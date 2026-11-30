@@ -169,6 +169,15 @@ $router->get('/gestion/dossiers/{reference}/pieces/{id}', [GestionDossiers::clas
 $router->post('/gestion/dossiers/{reference}/etapes/{id}', [GestionDossiers::class, 'etape'], $dossiers);
 $router->post('/gestion/dossiers/{reference}/pieces-attendues', [GestionDossiers::class, 'addRequirement'], $dossiers);
 $router->get('/gestion/finance', [GestionFinance::class, 'index'], ['auth', 'acces:finance']);
+// Dépenses (docs/plan-refonte-gestion-4.md, étape 22)
+$router->get('/gestion/depenses', [\App\Controllers\Gestion\DepenseController::class, 'index'], ['auth', 'acces:finance']);
+$router->post('/gestion/depenses', [\App\Controllers\Gestion\DepenseController::class, 'store'], ['auth', 'acces:finance']);
+$router->get('/gestion/api/finance/depenses', [\App\Controllers\Gestion\DepenseController::class, 'donnees'], ['auth', 'acces:finance']);
+$router->get('/gestion/depenses/{id}', [\App\Controllers\Gestion\DepenseController::class, 'show'], ['auth', 'acces:finance']);
+$router->post('/gestion/depenses/{id}/annuler', [\App\Controllers\Gestion\DepenseController::class, 'cancel'], ['auth', 'acces:finance']);
+$router->get('/gestion/api/finance/dossiers', [\App\Controllers\Gestion\FinanceApiController::class, 'dossiers'], ['auth', 'acces:finance']);
+$router->get('/gestion/api/finance/etablissements', [\App\Controllers\Gestion\FinanceApiController::class, 'etablissements'], ['auth', 'acces:finance']);
+$router->get('/gestion/api/finance/services', [\App\Controllers\Gestion\FinanceApiController::class, 'services'], ['auth', 'acces:finance']);
 $router->get('/gestion/dossiers/{reference}/finance', [GestionFinance::class, 'show'], ['auth', 'acces:finance']);
 $router->post('/gestion/dossiers/{reference}/finance', [GestionFinance::class, 'save'], ['auth', 'acces:finance']);
 $router->get('/gestion/dossiers/{reference}/finance/recus/{number}', [GestionFinance::class, 'receipt'], ['auth', 'acces:finance']);
@@ -182,9 +191,13 @@ $personnes = ['auth', 'acces:personnes'];
 $router->get('/gestion/personnes', [GestionPersonnes::class, 'index'], $personnes);
 $router->get('/gestion/accueil', [GestionAccueil::class, 'index'], ['auth', 'acces:accueil-agence']);
 $router->post('/gestion/accueil', [GestionAccueil::class, 'register'], ['auth', 'acces:accueil-agence']);
+$router->get('/gestion/accueil/liste', [GestionAccueil::class, 'liste'], ['auth', 'acces:accueil-agence']);
+$router->get('/gestion/accueil/{id}', [GestionAccueil::class, 'detail'], ['auth', 'acces:accueil-agence']);
+$router->post('/gestion/accueil/arrivee/{id}', [GestionAccueil::class, 'arrivee'], ['auth', 'acces:accueil-agence']);
 $router->post('/gestion/accueil/{id}', [GestionAccueil::class, 'update'], ['auth', 'acces:accueil-agence']);
 $router->get('/gestion/doublons', [GestionAccueil::class, 'duplicates'], ['auth', 'acces:doublons']);
 $router->post('/gestion/doublons', [GestionAccueil::class, 'merge'], ['auth', 'acces:doublons']);
+$router->get('/gestion/personnes/liste', [GestionPersonnes::class, 'liste'], $personnes);
 $router->get('/gestion/personnes/nouvelle', [GestionPersonnes::class, 'create'], $personnes);
 $router->post('/gestion/personnes/nouvelle', [GestionPersonnes::class, 'store'], $personnes);
 $router->get('/gestion/personnes/{id}', [GestionPersonnes::class, 'show'], $personnes);
@@ -194,17 +207,35 @@ $router->post('/gestion/personnes/{id}/dossier', [GestionPersonnes::class, 'ouvr
 $router->get('/gestion/recherche', [GestionRecherche::class, 'index'], ['auth', 'acces:gestion']);
 $prospects = ['auth', 'acces:prospects'];
 $router->get('/gestion/prospects', [GestionProspects::class, 'index'], $prospects);
+// Explorateur en cascade (docs/plan-refonte-gestion-3.md, étapes 14 et 15) : données JSON, périmètre du compte
+$router->get('/gestion/api/prospection/campagnes', [\App\Controllers\Gestion\ProspectionApiController::class, 'campagnes'], $prospects);
+$router->get('/gestion/api/prospection/etablissements', [\App\Controllers\Gestion\ProspectionApiController::class, 'etablissements'], $prospects);
+$router->get('/gestion/api/prospection/niveaux', [\App\Controllers\Gestion\ProspectionApiController::class, 'niveaux'], $prospects);
+$router->get('/gestion/api/prospection/prospects', [\App\Controllers\Gestion\ProspectionApiController::class, 'prospects'], $prospects);
 $router->post('/gestion/prospects', [GestionProspects::class, 'store'], $prospects);
 $router->post('/gestion/prospects/attribuer', [GestionProspects::class, 'assign'], $prospects);
-$router->get('/gestion/prospects/campagnes', [GestionProspects::class, 'catalog'], $prospects);
-$router->post('/gestion/prospects/campagnes', [GestionProspects::class, 'createCatalog'], $prospects);
+$router->get('/gestion/prospects/campagnes', [\App\Controllers\Gestion\ProspectionCatalogueController::class, 'campagnes'], $prospects);
+$router->post('/gestion/prospects/campagnes', [\App\Controllers\Gestion\ProspectionCatalogueController::class, 'enregistrerCampagne'], $prospects);
+$router->get('/gestion/prospects/etablissements', [\App\Controllers\Gestion\ProspectionCatalogueController::class, 'etablissements'], $prospects);
+$router->post('/gestion/prospects/etablissements', [\App\Controllers\Gestion\ProspectionCatalogueController::class, 'enregistrerEtablissement'], $prospects);
+$router->get('/gestion/prospects/campagnes/{id}', [\App\Controllers\Gestion\ProspectionCatalogueController::class, 'campagne'], $prospects);
+$router->get('/gestion/prospects/etablissements/{id}', [\App\Controllers\Gestion\ProspectionCatalogueController::class, 'etablissement'], $prospects);
 $router->get('/gestion/prospects/importer', [GestionProspects::class, 'import'], $prospects);
 $router->post('/gestion/prospects/importer', [GestionProspects::class, 'preview'], $prospects);
 $router->post('/gestion/prospects/importer/confirmer', [GestionProspects::class, 'commitImport'], $prospects);
 $router->get('/gestion/prospects/{id}', [GestionProspects::class, 'show'], $prospects);
 $router->post('/gestion/prospects/{id}', [GestionProspects::class, 'update'], $prospects);
+// Sections de service (docs/plan-refonte-gestion-4.md, étape 21)
+$router->get('/gestion/orientation', [GestionDossiers::class, 'orientation'], ['auth', 'acces:service-orientation']);
+$router->get('/gestion/orientation/orientes', [GestionDossiers::class, 'orientes'], ['auth', 'acces:service-orientation']);
+$router->get('/gestion/orientation/rendez-vous', [GestionRendezVous::class, 'orientation'], ['auth', 'acces:service-orientation']);
+$router->get('/gestion/traitement', [GestionDossiers::class, 'traitement'], ['auth', 'acces:service-traitement']);
+$router->get('/gestion/traitement/pieces', [GestionDossiers::class, 'piecesAVerifier'], ['auth', 'acces:service-traitement']);
+$router->get('/gestion/parametres', [\App\Controllers\Gestion\ParametresController::class, 'index'], ['auth', 'acces:parametres']);
+$router->get('/gestion/agenda', [GestionRendezVous::class, 'agenda'], ['auth', 'acces:rendez-vous']);
 $router->get('/gestion/rendez-vous', [GestionRendezVous::class, 'index'], ['auth', 'acces:rendez-vous']);
 $router->post('/gestion/rendez-vous/disponibilites', [GestionRendezVous::class, 'saveAvailability'], ['auth', 'acces:rendez-vous']);
+$router->post('/gestion/rendez-vous/nouveau', [GestionRendezVous::class, 'nouveau'], ['auth', 'acces:rendez-vous']);
 $router->post('/gestion/rendez-vous/durees', [GestionRendezVous::class, 'saveDuration'], ['auth', 'acces:rendez-vous']);
 $router->post('/gestion/rendez-vous/{reference}', [GestionRendezVous::class, 'update'], ['auth', 'acces:rendez-vous']);
 // 2C (E5, N3) : compte rendu d'un entretien
@@ -215,6 +246,9 @@ $router->post('/gestion/messages/{id}', [GestionMessages::class, 'update'], ['au
 $router->get('/gestion/e-mails', [GestionMessages::class, 'mails'], ['auth', 'acces:e-mails']);
 $router->post('/gestion/e-mails/{id}', [GestionMessages::class, 'retry'], ['auth', 'acces:e-mails']);
 $router->get('/gestion/equipe', [GestionEquipe::class, 'index'], ['auth', 'acces:equipe']);
+$router->get('/gestion/equipe/ajouter', [GestionEquipe::class, 'ajouter'], ['auth', 'acces:equipe']);
+$router->get('/gestion/equipe/revoques', [GestionEquipe::class, 'revoques'], ['auth', 'acces:equipe']);
+$router->get('/gestion/equipe/{id}/photo', [GestionEquipe::class, 'photo'], ['auth', 'acces:gestion']);
 $router->post('/gestion/equipe', [GestionEquipe::class, 'store'], ['auth', 'acces:equipe']);
 $router->post('/gestion/equipe/{id}', [GestionEquipe::class, 'update'], ['auth', 'acces:equipe']);
 $router->get('/gestion/journal', [GestionEquipe::class, 'journal'], ['auth', 'acces:journal']);
@@ -232,6 +266,8 @@ $router->post('/notifications/appareils/retirer', [\App\Controllers\Notification
 $router->get('/gestion/notifications-push', [\App\Controllers\Gestion\PushSettingsController::class, 'index'], ['auth', 'acces:notifications-push']);
 $router->post('/gestion/notifications-push', [\App\Controllers\Gestion\PushSettingsController::class, 'save'], ['auth', 'acces:notifications-push']);
 // Réglages SMTP saisis par l'administrateur (stockage privé, comme la clé de l'assistant)
+$router->get('/gestion/pop-ups', [\App\Controllers\Gestion\PopUpController::class, 'index'], ['auth', 'acces:pop-ups']);
+$router->post('/gestion/pop-ups', [\App\Controllers\Gestion\PopUpController::class, 'save'], ['auth', 'acces:pop-ups']);
 $router->get('/gestion/reglages-e-mail', [\App\Controllers\Gestion\MailSettingsController::class, 'index'], ['auth', 'acces:e-mails']);
 $router->post('/gestion/reglages-e-mail', [\App\Controllers\Gestion\MailSettingsController::class, 'save'], ['auth', 'acces:e-mails']);
 // 2C (E8, E9, N5) : modèles de procédure, administrateur seulement

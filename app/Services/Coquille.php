@@ -19,15 +19,32 @@ final class Coquille
     public static function pour(array $user, string $actif): array
     {
         $compteurs = self::compteurs($user);
+        // Une page de réglage allume l'entrée « Paramètres » (docs/plan-refonte-gestion-4.md, étape 20)
+        if (in_array($actif, Access::PARAMETRES, true)) {
+            $actif = 'parametres';
+        }
+        // Plusieurs entrées d'un même module (Prospects, Établissements, Campagnes) : seule celle dont l'adresse
+        // est le plus long préfixe de la page affichée est active
+        $chemin = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+        $elue = null;
+        foreach (Access::navigation($user) as [, , $items]) {
+            foreach ($items as $item) {
+                if ($item[3] === $actif && str_starts_with($chemin, $item[2]) && ($elue === null || strlen($item[2]) > strlen($elue))) {
+                    $elue = $item[2];
+                }
+            }
+        }
         $nav = [];
+        $comptes = [];
         foreach (Access::navigation($user) as [$titre, $famille, $items]) {
-            $nav[] = [$titre, $famille, array_map(static fn (array $item): array => [
+            $nav[] = [$titre, $famille, array_map(static function (array $item) use ($actif, $elue, $compteurs, &$comptes): array { return [
                 'label' => $item[0],
                 'icone' => $item[1],
                 'url' => $item[2],
-                'actif' => $item[3] === $actif,
-                'compteur' => $compteurs[$item[3]] ?? null,
-            ], $items)];
+                'actif' => $item[3] === $actif && ($elue === null || $item[2] === $elue),
+                // Le compteur d'un module n'apparaît que sur sa première entrée (Prospects, pas Établissements ni Campagnes)
+                'compteur' => array_key_exists($item[3], $comptes) ? null : ($comptes[$item[3]] = $compteurs[$item[3]] ?? null),
+            ]; }, $items)];
         }
 
         return [

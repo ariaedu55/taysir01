@@ -14,7 +14,7 @@ $blocs = [
 ?>
 <p class="g-notice"><?= gestion_icone('alert', 16) ?> Durées proposées, à valider par l’agence : prospect inactif <?= (int) $durees['prospect'] ?> ans, dossier clos <?= (int) $durees['dossier'] ?> ans, pièces d’identité <?= (int) $durees['pieces'] ?> an, comptabilité <?= (int) $durees['comptabilite'] ?> ans (les règlements ne sont jamais anonymisés). Rien n’est supprimé automatiquement.</p>
 
-<div class="g-grid g-grid-2">
+<div class="g-grid g-grid-trois">
     <?php foreach ($blocs as $cle => [$titre, $icone]): ?>
         <section class="g-card is-neutre" aria-labelledby="cons-<?= e($cle) ?>">
             <div class="g-card-head"><h3 id="cons-<?= e($cle) ?>"><span class="g-head-icon" aria-hidden="true"><?= gestion_icone($icone, 18) ?></span><?= e($titre) ?> <span class="g-count"><?= count($listes[$cle]) ?></span></h3></div>

@@ -46,6 +46,34 @@ final class FormInput
         return strlen((string) preg_replace('/\D/', '', $phone)) >= 8;
     }
 
+    /**
+     * Numéro au format international E.164 (+221771234567), docs/plan-refonte-gestion-3.md, étape 13.
+     * Le champ téléphonique (intl-tel-input) envoie déjà ce format ; sans indicatif, un numéro sénégalais à 9 chiffres
+     * reçoit +221 et « 00 » devient « + ». Renvoie '' pour un champ vide, null pour un numéro invalide.
+     */
+    public static function e164(string $phone): ?string
+    {
+        $phone = trim($phone);
+        if ($phone === '') {
+            return '';
+        }
+        if (!preg_match('/\A[+0-9(). \-]+\z/', $phone)) {
+            return null;
+        }
+        $digits = (string) preg_replace('/\D/', '', $phone);
+        if (str_starts_with($phone, '+')) {
+            $numero = '+' . $digits;
+        } elseif (str_starts_with($digits, '00')) {
+            $numero = '+' . substr($digits, 2);
+        } elseif (strlen($digits) === 9 && preg_match('/\A[37]/', $digits)) {
+            $numero = '+221' . $digits;
+        } else {
+            return null;
+        }
+
+        return preg_match('/\A\+[1-9]\d{7,14}\z/', $numero) ? $numero : null;
+    }
+
     /** Date AAAA-MM-JJ valide, ou null. */
     public static function date(string $value): ?DateTimeImmutable
     {

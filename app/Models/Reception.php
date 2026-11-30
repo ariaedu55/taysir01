@@ -11,18 +11,109 @@ use Throwable;
 
 final class Reception extends Model
 {
-    public const STATES = ['attente' => 'En attente', 'recu' => 'Reçu', 'termine' => 'Terminé'];
+    public const STATES = ['attente' => 'En attente', 'recu' => 'En entretien', 'termine' => 'Terminé'];
 
-    public static function visits(string $day): array
+    /** Motifs de passage au guichet (repris de l'ancien système et complétés), docs/plan-refonte-gestion-2.md, étape 8. */
+    public const TYPES = [
+        'renseignement' => 'Renseignement', 'orientation' => 'Entretien d’orientation', 'rendez-vous' => 'Rendez-vous prévu',
+        'depot-pieces' => 'Dépôt de pièces', 'fed-cabinet' => 'Frais d’étude de dossier (cabinet)', 'fed-ecole' => 'Frais d’étude de dossier (école)',
+        'versement-service' => 'Versement des frais de service', 'versement-visa' => 'Versement des frais de visa', 'caq' => 'Versement CAQ',
+        'permis-etudes' => 'Versement permis d’études', 'prise-en-charge' => 'Prise en charge', 'logement' => 'Hébergement', 'assurance' => 'Assurance',
+        'billet' => 'Billet d’avion', 'autre' => 'Autre',
+    ];
+
+    public const PAR_PAGE = 30;
+    public const PERIODES = ['jour' => 'Aujourd’hui', '7' => '7 derniers jours', '30' => '30 derniers jours', 'tout' => 'Toute la période'];
+
+    /**
+     * Liste des visiteurs (docs/plan-refonte-affichage.md, étape 1) : recherche (nom, téléphone, e-mail), état, période,
+     * 30 par page. $debutJourUtc = minuit local de l'agence en UTC.
+     *
+     * @return array{lignes: list<array>, total: int, page: int, pages: int}
+     */
+    public static function rechercher(string $q, string $etat, string $periode, int $page, string $debutJourUtc): array
     {
-        return static::query('SELECT * FROM reception_visits WHERE created_at >= ? AND created_at < ?
-            ORDER BY state, created_at, id', [$day . ' 00:00:00', (new \DateTimeImmutable($day))->modify('+1 day')->format('Y-m-d 00:00:00')])->fetchAll();
+        $where = ['1 = 1'];
+        $p = [];
+        if ($q !== '') {
+            $like = '%' . addcslashes($q, '\\%_') . '%';
+            $chiffres = preg_replace('/\D/', '', $q);
+            $where[] = "(CONCAT(v.first_name, ' ', v.last_name) LIKE ? OR CONCAT(v.last_name, ' ', v.first_name) LIKE ? OR v.email LIKE ?"
+                . ($chiffres !== '' ? ' OR v.phone LIKE ?' : '') . ')';
+            array_push($p, $like, $like, $like);
+            if ($chiffres !== '') {
+                $p[] = '%' . $chiffres . '%';
+            }
+        }
+        if (isset(self::STATES[$etat])) {
+            $where[] = 'v.state = ?';
+            $p[] = $etat;
+        }
+        if ($periode !== 'tout') {
+            $where[] = 'v.created_at >= ' . ($periode === 'jour' ? '?' : 'DATE_SUB(?, INTERVAL ' . ($periode === '30' ? 29 : 6) . ' DAY)');
+            $p[] = $debutJourUtc;
+        }
+        $sql = ' FROM reception_visits v LEFT JOIN users u ON u.id = v.assigned_to WHERE ' . implode(' AND ', $where);
+        $total = (int) static::query('SELECT COUNT(*)' . $sql, $p)->fetchColumn();
+        $pages = max(1, (int) ceil($total / self::PAR_PAGE));
+        $page = min(max(1, $page), $pages);
+        $lignes = static::query("SELECT v.*, CONCAT(u.first_name, ' ', u.last_name) AS conseiller" . $sql
+            . " ORDER BY FIELD(v.state, 'attente', 'recu', 'termine'), v.created_at DESC, v.id DESC LIMIT " . self::PAR_PAGE . ' OFFSET ' . (($page - 1) * self::PAR_PAGE), $p)->fetchAll();
+
+        return ['lignes' => $lignes, 'total' => $total, 'page' => $page, 'pages' => $pages];
     }
 
-    public static function register(string $first, string $last, string $purpose, int $actor, ?string $phone = null, ?string $email = null): void
+    public static function trouver(int $id): ?array
     {
-        static::query('INSERT INTO reception_visits (first_name,last_name,phone,email,purpose,created_by,created_at) VALUES (?,?,?,?,?,?,UTC_TIMESTAMP())',
-            [$first, $last, $phone, $email, $purpose, $actor]);
+        $v = static::query("SELECT v.*, CONCAT(u.first_name, ' ', u.last_name) AS conseiller, a.reference AS rdv_reference
+            FROM reception_visits v LEFT JOIN users u ON u.id = v.assigned_to LEFT JOIN appointments a ON a.id = v.appointment_id WHERE v.id = ?", [$id])->fetch();
+
+        return $v ?: null;
+    }
+
+    /** Visites d'une journée (bornes UTC de la journée locale de l'agence), avec le conseiller destinataire. */
+    public static function visits(string $fromUtc, string $untilUtc): array
+    {
+        return static::query("SELECT v.*, CONCAT(u.first_name, ' ', u.last_name) AS conseiller, a.reference AS rdv_reference
+            FROM reception_visits v LEFT JOIN users u ON u.id = v.assigned_to LEFT JOIN appointments a ON a.id = v.appointment_id
+            WHERE v.created_at >= ? AND v.created_at < ? ORDER BY FIELD(v.state, 'attente', 'recu', 'termine'), v.created_at, v.id", [$fromUtc, $untilUtc])->fetchAll();
+    }
+
+    /** Visites des jours précédents (historique du guichet). */
+    public static function historique(string $avantUtc, int $jours = 14): array
+    {
+        return static::query("SELECT v.*, CONCAT(u.first_name, ' ', u.last_name) AS conseiller FROM reception_visits v LEFT JOIN users u ON u.id = v.assigned_to
+            WHERE v.created_at < ? AND v.created_at >= DATE_SUB(?, INTERVAL ? DAY) ORDER BY v.created_at DESC LIMIT 40", [$avantUtc, $avantUtc, $jours])->fetchAll();
+    }
+
+    public static function nouvellesFiches(string $fromUtc, string $untilUtc): int
+    {
+        return (int) static::query("SELECT COUNT(*) FROM people WHERE origin = 'visite' AND created_at >= ? AND created_at < ?", [$fromUtc, $untilUtc])->fetchColumn();
+    }
+
+    public static function register(string $first, string $last, string $purpose, int $actor, ?string $phone = null, ?string $email = null,
+        ?string $type = null, ?int $assignedTo = null, ?int $appointmentId = null, ?int $personId = null, ?string $details = null): int
+    {
+        static::query('INSERT INTO reception_visits (first_name, last_name, phone, email, purpose, details, visit_type, assigned_to, appointment_id, person_id, created_by, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())', [$first, $last, $phone, $email, $purpose, $details, $type, $assignedTo, $appointmentId, $personId, $actor]);
+
+        return (int) static::db()->lastInsertId();
+    }
+
+    /** Arrivée d'une personne attendue en rendez-vous : la visite est créée depuis le rendez-vous, une seule fois. */
+    public static function arrivee(int $appointmentId, int $actor): int
+    {
+        $rdv = static::query('SELECT * FROM appointments WHERE id = ?', [$appointmentId])->fetch();
+        if (!$rdv) {
+            throw new DomainException('Rendez-vous introuvable.');
+        }
+        if (static::query('SELECT id FROM reception_visits WHERE appointment_id = ?', [$appointmentId])->fetchColumn()) {
+            throw new DomainException('L’arrivée de cette personne est déjà enregistrée.');
+        }
+
+        return self::register($rdv['first_name'], $rdv['last_name'], 'Rendez-vous ' . $rdv['reference'] . ' · ' . (Appointment::MOTIVES[$rdv['motive']] ?? ''),
+            $actor, $rdv['phone'] ?: null, $rdv['email'] ?: null, 'rendez-vous', $rdv['assigned_to'] ? (int) $rdv['assigned_to'] : null, $appointmentId,
+            $rdv['person_id'] ? (int) $rdv['person_id'] : null);
     }
 
     /**
@@ -62,15 +153,15 @@ final class Reception extends Model
                     }
                 } else {
                     $person = Person::create(['first_name' => $visit['first_name'], 'last_name' => $visit['last_name'], 'phone' => $visit['phone'] ?? '',
-                        'email' => $visit['email'] ?? '', 'agency_id' => $agency], 'visite', $actor, Person::emailConnu($visit['email'] ?? null));
+                        'email' => $visit['email'] ?? '', 'agency_id' => $agency, 'details' => $visit['details'] ?? null], 'visite', $actor, Person::emailConnu($visit['email'] ?? null));
                     $personId = (int) $person['id'];
                 }
                 static::query('UPDATE reception_visits SET person_id = ? WHERE id = ?', [$personId, $id]);
                 Audit::log('visite_convertie', 'visite', (string) $id, ['personne' => $personId]);
             } elseif ($action === 'recu' && $visit['state'] === 'attente') {
-                static::query("UPDATE reception_visits SET state = 'recu' WHERE id = ?", [$id]);
+                static::query("UPDATE reception_visits SET state = 'recu', received_at = UTC_TIMESTAMP() WHERE id = ?", [$id]);
             } elseif ($action === 'termine' && $visit['state'] !== 'termine') {
-                static::query("UPDATE reception_visits SET state = 'termine' WHERE id = ?", [$id]);
+                static::query("UPDATE reception_visits SET state = 'termine', received_at = COALESCE(received_at, UTC_TIMESTAMP()), ended_at = UTC_TIMESTAMP() WHERE id = ?", [$id]);
             }
             $db->commit();
         } catch (Throwable $exception) {

@@ -61,6 +61,7 @@ final class Access
         'journal' => ['admin'],
         'assistant' => ['admin'],
         'notifications-push' => ['admin'],
+        'pop-ups' => ['admin'],
         'accueil-agence' => ['admin', 'secretaire'],
         'doublons' => ['admin'],
         'finance' => ['admin', 'comptable'],
@@ -72,7 +73,14 @@ final class Access
         // Phase 7, lot 7C : export et anonymisation d'une fiche, durées de conservation (administrateur)
         'donnees-personnelles' => ['admin'],
         'conservation' => ['admin'],
+        // Étape 20 (docs/plan-refonte-gestion-4.md) : sections de service et page Paramètres
+        'service-orientation' => ['admin', 'orientation'],
+        'service-traitement' => ['admin', 'traitement'],
+        'parametres' => ['admin'],
     ];
+
+    /** Modules de réglage : regroupés sur la page Paramètres, qui s'allume dans le menu quand l'un d'eux est ouvert. */
+    public const PARAMETRES = ['modeles', 'messages-modeles', 'journal', 'conservation', 'e-mails', 'notifications-push', 'pop-ups', 'assistant', 'doublons', 'donnees-personnelles'];
 
     /** Qui crée une fiche personne : l'accueil (visite), le conseiller, l'orientation, l'administrateur (2A). */
     private const CREER_PERSONNE = ['admin', 'secretaire', 'conseiller', 'orientation'];
@@ -136,8 +144,11 @@ final class Access
         if (str_starts_with($path, '/gestion/maquette')) {
             return null;
         }
-        if (preg_match('~^/gestion/dossiers/[^/]+/finance(?:/|$)~', $path)) {
+        if (preg_match('~^/gestion/dossiers/[^/]+/finance(?:/|$)~', $path) || str_starts_with($path, '/gestion/api/finance')) {
             return 'finance';
+        }
+        if (str_starts_with($path, '/gestion/api/prospection')) {
+            return 'prospects';
         }
         $segment = explode('/', trim($path, '/'))[1] ?? '';
         $modules = [
@@ -146,7 +157,7 @@ final class Access
             'personnes' => 'personnes', 'recherche' => 'gestion', 'modeles' => 'modeles',
             'accueil' => 'accueil-agence', 'doublons' => 'doublons', 'finance' => 'finance', 'messages-modeles' => 'messages-modeles',
             'prospects' => 'prospects', 'pilotage' => 'pilotage', 'exports' => 'exports', 'conservation' => 'conservation',
-            'assistant' => 'assistant', 'reglages-e-mail' => 'e-mails', 'notifications-push' => 'notifications-push', 'notifications' => 'gestion',
+            'assistant' => 'assistant', 'reglages-e-mail' => 'e-mails', 'notifications-push' => 'notifications-push', 'notifications' => 'gestion', 'pop-ups' => 'pop-ups', 'agenda' => 'rendez-vous', 'orientation' => 'service-orientation', 'traitement' => 'service-traitement', 'depenses' => 'finance', 'parametres' => 'parametres',
         ];
 
         return $modules[$segment] ?? 'gestion';
@@ -516,30 +527,47 @@ final class Access
     /** Navigation de l'espace équipe : groupes par métier, entrées permises seulement. */
     public static function navigation(array $user): array
     {
+        // Menu par sections métier (docs/plan-refonte-gestion-4.md, étape 20) : un service = une section ;
+        // les réglages ne sont plus dans le menu, ils sont regroupés sur la page Paramètres
         $groupes = [
             ['', 'jour', [['Ma journée', 'sun', '/gestion/', 'gestion']]],
-            ['Prospection', 'pro', [[$user['role'] === 'commerciale' ? 'Mes prospects' : 'Prospects', 'target', '/gestion/prospects/', 'prospects']]],
-            ['Relation client', 'rdv', [
-                ['Accueil agence', 'users', '/gestion/accueil/', 'accueil-agence'],
-                ['Personnes', 'users', '/gestion/personnes/', 'personnes'],
-                ['Dossiers', 'folder', '/gestion/dossiers/', 'dossiers'],
-                ['Rendez-vous', 'calendar', '/gestion/rendez-vous/', 'rendez-vous'],
+            ['Prospection', 'pro', [
+                [$user['role'] === 'commerciale' ? 'Mes prospects' : 'Prospects', 'target', '/gestion/prospects/', 'prospects'],
+                ['Établissements', 'building', '/gestion/prospects/etablissements/', 'prospects'],
+                ['Campagnes', 'flag', '/gestion/prospects/campagnes/', 'prospects'],
+            ]],
+            ['Visiteurs', 'rdv', [
+                ['Ajouter un visiteur', 'plus', '/gestion/accueil/?ajouter=1', 'accueil-agence'],
+                ['Liste des visiteurs', 'users', '/gestion/accueil/', 'accueil-agence'],
+                ['Tous les rendez-vous', 'clock', '/gestion/rendez-vous/', 'rendez-vous'],
+                ['Agenda', 'calendar', '/gestion/agenda/', 'rendez-vous'],
+            ]],
+            ['Clients', 'neutre', [
+                ['Ajouter un client', 'plus', '/gestion/personnes/nouvelle/', 'personnes'],
+                ['Liste des clients', 'users', '/gestion/personnes/', 'personnes'],
+                ['Demandes (dossiers)', 'folder', '/gestion/dossiers/', 'dossiers'],
                 ['Messages', 'inbox', '/gestion/messages/', 'messages'],
             ]],
-            ['Finance', 'fin', [['Soldes et échéances', 'folder', '/gestion/finance/', 'finance']]],
-            ['Administration', 'neutre', [
-                ['Pilotage', 'chart', '/gestion/pilotage/', 'pilotage'],
-                ['Fiches à rapprocher', 'users', '/gestion/doublons/', 'doublons'],
-                ['Équipe', 'team', '/gestion/equipe/', 'equipe'],
-                ['Démarches et pièces', 'folder', '/gestion/modeles/', 'modeles'],
-                ['Modèles de messages', 'chat', '/gestion/messages-modeles/', 'messages-modeles'],
-                ['Journal d’audit', 'lock', '/gestion/journal/', 'journal'],
-                ['Durées de conservation', 'lock', '/gestion/conservation/', 'conservation'],
-                ['E-mails', 'send', '/gestion/e-mails/', 'e-mails'],
-                ['Réglages e-mail', 'send', '/gestion/reglages-e-mail/', 'e-mails'],
-                ['Notifications push', 'bell', '/gestion/notifications-push/', 'notifications-push'],
-                ['Assistant IA', 'chat', '/gestion/assistant/', 'assistant'],
+            ['Service orientation', 'ori', [
+                ['Élèves à orienter', 'compass', '/gestion/orientation/', 'service-orientation'],
+                ['Élèves orientés', 'check', '/gestion/orientation/orientes/', 'service-orientation'],
+                ['Rendez-vous d’orientation', 'calendar', '/gestion/orientation/rendez-vous/', 'service-orientation'],
             ]],
+            ['Service traitement', 'ech', [
+                ['Clients en traitement', 'file', '/gestion/traitement/', 'service-traitement'],
+                ['Pièces à vérifier', 'check', '/gestion/traitement/pieces/', 'service-traitement'],
+            ]],
+            ['Finance', 'fin', [
+                ['Soldes et échéances', 'wallet', '/gestion/finance/', 'finance'],
+                ['Dépenses', 'receipt', '/gestion/depenses/', 'finance'],
+            ]],
+            ['Pilotage', 'jour', [['Tableau de pilotage', 'chart', '/gestion/pilotage/', 'pilotage']]],
+            ['Gestion du personnel', 'ok', [
+                ['Ajouter un membre', 'plus', '/gestion/equipe/ajouter/', 'equipe'],
+                ['Liste du personnel', 'team', '/gestion/equipe/', 'equipe'],
+                ['Personnel révoqué', 'lock', '/gestion/equipe/revoques/', 'equipe'],
+            ]],
+            ['Paramètres', 'neutre', [['Paramètres', 'sort', '/gestion/parametres/', 'parametres']]],
         ];
         $nav = [];
         foreach ($groupes as [$titre, $famille, $items]) {

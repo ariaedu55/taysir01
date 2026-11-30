@@ -1,61 +1,57 @@
 <?php
 /**
- * Liste des personnes (/gestion/personnes/), limitée au périmètre du compte (docs/gestion-phase-2.md, 2A).
+ * Liste des clients (/gestion/personnes/) : fiches des clients, élèves, parents et prospects, limitées au périmètre
+ * du compte (docs/gestion-phase-2.md, 2A ; docs/plan-refonte-gestion-2.md, étape 8).
  *
  * @var list<array> $personnes
  * @var int         $total, $pageCourante, $pages
- * @var string      $q
+ * @var string      $q, $vue
+ * @var array       $indicateurs
  * @var bool        $peutCreer
  */
 use App\Models\Person;
 
+$root = '/gestion/personnes/';
 $initiales = static fn (string $prenom, string $nom): string => mb_strtoupper(mb_substr($prenom, 0, 1) . mb_substr($nom, 0, 1));
+$cartes = [
+    ['', 'Fiches', 'total', 'users', 'rdv'],
+    ['compte', 'Avec compte client', 'compte', 'user', 'ok'],
+    ['dossier', 'Avec un dossier ouvert', 'dossier', 'folder', 'ori'],
+    ['prospects', 'Issues de la prospection', 'prospects', 'target', 'pro'],
+    ['rapprocher', 'À rapprocher', 'rapprocher', 'alert', 'ech'],
+];
+$erreurCreation = array_intersect_key(errors(), array_flip(['creation', 'first_name', 'last_name', 'phone', 'email', 'birth_date'])) !== [];
 ?>
-<form class="g-toolbar" method="get" action="<?= e(url('/gestion/personnes/')) ?>" role="search">
-    <label class="g-search-field"><?= gestion_icone('search', 17) ?><span class="sr-only">Rechercher une personne</span>
-        <input class="g-input" type="search" name="q" value="<?= e($q) ?>" placeholder="Nom, téléphone ou e-mail" autocomplete="off">
-    </label>
-    <button class="g-btn" type="submit">Rechercher</button>
-    <span class="g-muted g-toolbar-count"><?= (int) $total ?> personne<?= $total > 1 ? 's' : '' ?></span>
-    <?php if ($peutCreer): ?>
-        <a class="g-btn g-btn-primary g-toolbar-end" href="<?= e(url('/gestion/personnes/nouvelle/')) ?>"><?= gestion_icone('plus', 16) ?> Nouvelle personne</a>
-    <?php endif; ?>
-</form>
-
-<div class="g-table-wrap">
-    <?php if ($personnes === []): ?>
-        <p class="g-empty"><?= $q !== '' ? 'Aucune personne ne correspond dans votre périmètre.' : 'Aucune personne dans votre périmètre pour le moment.' ?></p>
-    <?php else: ?>
-        <table class="g-table">
-            <thead>
-                <tr><th>Personne</th><th>Coordonnées</th><th>Dossiers</th><th>Rendez-vous</th><th>Origine</th><th>Mise à jour</th></tr>
-            </thead>
-            <tbody>
-                <?php foreach ($personnes as $p): ?>
-                    <tr>
-                        <td class="g-cell-main">
-                            <a class="g-row-link g-person-link" href="<?= e(url('/gestion/personnes/' . $p['id'] . '/')) ?>">
-                                <span class="g-avatar is-sm is-<?= $p['has_account'] ? 'ok' : 'neutre' ?>" aria-hidden="true"><?= e($initiales($p['first_name'], $p['last_name'])) ?></span>
-                                <strong><?= e($p['first_name'] . ' ' . $p['last_name']) ?></strong>
-                            </a>
-                            <span><?= $p['has_account'] ? 'Compte client' : 'Sans compte' ?><?= $p['to_reconcile'] ? ' · à rapprocher' : '' ?></span>
-                        </td>
-                        <td data-label="Coordonnées"><?= e(trim(($p['phone'] ?? '') . ($p['email'] ? ' · ' . $p['email'] : ''), ' ·') ?: '—') ?></td>
-                        <td data-label="Dossiers"><?= (int) $p['dossiers'] ?></td>
-                        <td class="g-mobile-hide"><?= $p['rendez_vous'] === null ? '—' : (int) $p['rendez_vous'] ?></td>
-                        <td class="g-mobile-hide"><?= e(Person::ORIGINES[$p['origin']] ?? $p['origin']) ?></td>
-                        <td data-label="Mise à jour"><?= e(g_date($p['updated_at'])) ?></td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    <?php endif; ?>
+<div class="g-actions-page">
+    <?php if ($peutCreer): ?><button class="g-btn g-btn-primary" type="button" data-modal="modale-personne"><?= gestion_icone('plus', 16) ?> Ajouter un client</button><?php endif; ?>
+    <a class="g-btn" href="<?= e(url('/gestion/accueil/')) ?>"><?= gestion_icone('users', 16) ?> Liste des visiteurs</a>
+    <a class="g-btn" href="<?= e(url('/gestion/doublons/')) ?>"><?= gestion_icone('swap', 16) ?> Fiches à rapprocher</a>
 </div>
 
-<?php if ($pages > 1): ?>
-    <nav class="g-pager" aria-label="Pages">
-        <?php if ($pageCourante > 1): ?><a class="g-btn g-btn-sm" href="<?= e(g_filtre('/gestion/personnes/', ['q' => $q ?: null, 'page' => $pageCourante - 1])) ?>">Précédente</a><?php endif; ?>
-        <span class="g-muted">Page <?= (int) $pageCourante ?> sur <?= (int) $pages ?></span>
-        <?php if ($pageCourante < $pages): ?><a class="g-btn g-btn-sm" href="<?= e(g_filtre('/gestion/personnes/', ['q' => $q ?: null, 'page' => $pageCourante + 1])) ?>">Suivante</a><?php endif; ?>
-    </nav>
+<div data-liste="<?= e(url('/gestion/personnes/liste/')) ?>" data-liste-detail="<?= e(url('/gestion/personnes/{id}/')) ?>">
+<section class="g-kpis" aria-label="Indicateurs des clients">
+    <?php foreach ($cartes as [$cle, $libelle, $champ, $icone, $ton]): ?>
+        <button class="g-kpi is-<?= e($ton) ?><?= $vue === $cle ? ' is-actif' : '' ?>" type="button" data-liste-poser="vue=<?= e($cle) ?>">
+            <span class="g-kpi-icon"><?= gestion_icone($icone) ?></span><strong><?= (int) ($indicateurs[$champ] ?? 0) ?></strong><span class="g-kpi-label"><?= e($libelle) ?></span>
+        </button>
+    <?php endforeach; ?>
+</section>
+
+<section aria-labelledby="liste-clients">
+    <div class="g-section-titre"><h2 id="liste-clients"><span class="g-head-icon" aria-hidden="true"><?= gestion_icone('users', 18) ?></span>Liste des clients</h2></div>
+    <form class="g-liste-filtres" data-liste-filtres role="search">
+        <label class="g-liste-recherche"><span class="sr-only">Rechercher un client</span><?= gestion_icone('search', 16) ?><input class="g-input" type="search" name="q" value="<?= e($q) ?>" placeholder="Nom, téléphone ou e-mail" autocomplete="off"></label>
+        <label><span class="sr-only">Afficher</span><select class="g-select" name="vue"><?php foreach ($cartes as [$cle, $libelle]): ?><option value="<?= e($cle) ?>"<?= $vue === $cle ? ' selected' : '' ?>><?= e($cle === '' ? 'Tous les clients' : $libelle) ?></option><?php endforeach; ?></select></label>
+    </form>
+    <div class="g-table-wrap" data-liste-corps>
+        <?php require __DIR__ . '/personnes-liste.php'; ?>
+    </div>
+</section>
+</div>
+
+<?php if ($peutCreer): ?>
+    <?php partial('g-modal-debut', ['id' => 'modale-personne', 'titre' => 'Ajouter un client', 'icone' => 'user', 'taille' => 'large',
+        'intro' => 'Élève, étudiant, parent ou particulier : la fiche réunit ses dossiers, rendez-vous et paiements.', 'ouvert' => $erreurCreation]); ?>
+    <?php partial('personne-form', ['jetonCreation' => $jetonCreation, 'agences' => $agences, 'origineParDefaut' => $origineParDefaut, 'modale' => true]); ?>
+    <?php partial('g-modal-fin'); ?>
 <?php endif; ?>

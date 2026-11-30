@@ -840,3 +840,80 @@ span.g-etape-case { cursor: default; }
     .g-demarche { flex-wrap: wrap; }
 }
 .g-waive details > summary { display: inline-flex; list-style: none; cursor: pointer; } .g-waive details[open] { display: grid; gap: .45rem; padding: .6rem; border-radius: var(--g-r); background: var(--g-soft); }
+
+/* ---------- Revue de design du 29/11/2026 (docs/plan-push-et-pop-ups.md, étape 5) ---------- */
+/* Volets dépliants : un vrai bouton « + » au lieu du triangle natif (tâche, échéance, établissement, visites…) */
+.g-body details:not(.g-pli):not(.g-member-manage) > summary:not(.g-btn) {
+    display: inline-flex; align-items: center; gap: .5rem; width: fit-content; min-height: 2.4rem; padding: .4rem .95rem .4rem .45rem;
+    border-radius: var(--g-r-sm); background: var(--t-rdv-bg); color: var(--ink); font-size: .84rem; font-weight: 600;
+    list-style: none; cursor: pointer; user-select: none; transition: background-color .18s;
+}
+.g-body details:not(.g-pli):not(.g-member-manage) > summary:not(.g-btn)::-webkit-details-marker { display: none; }
+.g-body details:not(.g-pli):not(.g-member-manage) > summary:not(.g-btn)::before {
+    content: "+"; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+    background: white; color: var(--t-rdv); font-weight: 700; font-size: 1rem; line-height: 1;
+}
+.g-body details:not(.g-pli):not(.g-member-manage) > summary:not(.g-btn):hover { background: #dde8ff; }
+.g-body details:not(.g-pli):not(.g-member-manage)[open] > summary:not(.g-btn) { margin-bottom: .8rem; }
+.g-body details:not(.g-pli):not(.g-member-manage)[open] > summary:not(.g-btn)::before { content: "–"; }
+/* « Créer une tâche » dans la barre d'outils du dossier : un bouton tant qu'il est fermé, une carte une fois ouvert */
+.g-case-tools > details.g-card:not([open]) { flex: 0 0 auto; padding: 0; background: none; box-shadow: none; }
+.g-case-tools > details.g-card:not([open]) > summary { margin: 0; }
+.g-case-tools > details.g-card[open] { flex-basis: 100%; }
+/* Pilotage : deux graphiques de même largeur, valeur au-dessus de la barre, zéros masqués, axe abrégé */
+.g-grid-egal { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 900px) { .g-grid-egal { grid-template-columns: minmax(0, 1fr); } }
+.g-barres li { grid-template-rows: auto 1fr auto; gap: .2rem; }
+.g-barres strong { min-height: 1.05rem; align-self: end; }
+.g-barres .g-barre { align-self: end; }
+.g-barres small { overflow: hidden; text-overflow: clip; }
+/* Agenda : titre au même poids que les cartes, bascule Jour / Semaine, sept colonnes en semaine, jour courant teinté */
+.g-agenda-bar h2 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; }
+.g-agenda-bar h2 .g-muted { font-size: .82rem; font-weight: 500; }
+.g-agenda-bar .g-views { flex-wrap: wrap; gap: .4rem; }
+.g-agenda-bar .g-views a[aria-label="Période précédente"] .g-icon { transform: rotate(180deg); }
+.g-segment { display: inline-flex; padding: .2rem; border-radius: var(--g-r-sm); background: var(--g-soft); }
+.g-segment a { padding: .35rem .8rem; border-radius: calc(var(--g-r-sm) - .15rem); color: var(--ink-soft); font-size: .8rem; font-weight: 600; text-decoration: none; }
+.g-segment a[aria-current] { background: white; color: var(--ink); box-shadow: 0 1px 3px #10182814; }
+.g-agenda-columns.is-semaine { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .5rem; }
+.g-agenda-columns.is-semaine > div { min-height: 9rem; padding: .55rem; border-radius: var(--g-r); background: var(--g-soft); }
+.g-agenda-columns.is-semaine > div.is-today { background: var(--t-rdv-bg); }
+.g-agenda-columns.is-semaine h3 { display: flex; align-items: baseline; gap: .3rem; font-size: .78rem; font-weight: 600; color: var(--ink-soft); text-transform: capitalize; }
+.g-agenda-columns.is-semaine h3 strong { font-size: 1.2rem; color: var(--ink); }
+.g-agenda-columns.is-semaine .g-agenda li { grid-template-columns: minmax(0, 1fr); gap: .1rem; background: white; }
+.g-agenda-libre { margin: 0; color: var(--muted); font-size: .76rem; }
+@media (max-width: 900px) { .g-agenda-columns.is-semaine { grid-template-columns: minmax(0, 1fr); } .g-agenda-columns.is-semaine > div { min-height: 0; } }
+.g-pli > summary { font-weight: 600; }
+/* Journal d'audit : auteur sur une ligne, détail en étiquettes lisibles */
+.g-journal td:first-child { white-space: nowrap; }
+.g-journal-auteur { min-width: 11rem; }
+.g-journal-auteur strong { display: block; white-space: nowrap; font-size: .84rem; }
+.g-journal-auteur small { display: block; font-size: .74rem; }
+.g-journal-detail { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.g-journal-tag { display: inline-flex; gap: .3rem; padding: .15rem .5rem; border-radius: 10rem; background: var(--g-soft); font-size: .74rem; color: var(--ink); }
+.g-journal-tag em { font-style: normal; color: var(--ink-soft); }
+.g-journal-detail small { font-size: .7rem; }
+.g-journal .g-badge { white-space: normal; } .g-journal td[data-label="Détail"] { min-width: 13rem; }
+/* Modèles de messages : liste lisible, formulaire déplié seulement pour modifier */
+.g-mm-nouveau { margin-bottom: 1.1rem; }
+.g-mm-nouveau:not([open]) { padding: 0; background: none; box-shadow: none; }
+.g-mm-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 1.1rem; align-items: start; }
+.g-mm.is-masque { opacity: .75; }
+.g-mm-canal { margin: -.3rem 0 .5rem; color: var(--ink-soft); font-size: .76rem; font-weight: 600; }
+.g-mm-texte { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin: 0 0 .8rem; padding: .7rem .85rem; border-radius: var(--g-r); background: var(--g-soft); font-size: .84rem; line-height: 1.55; white-space: pre-line; }
+.g-mm details[open] + * { margin-top: 0; }
+/* Prospects : filtres alignés sur une grille, formulaire d'ajout ouvert à la demande */
+.g-prospect-filtres { display: grid; grid-template-columns: minmax(14rem, 2fr) repeat(3, minmax(9rem, 1fr)) minmax(8rem, 1fr) auto auto; gap: .5rem; align-items: center; }
+.g-prospect-filtres > * { min-width: 0; }
+.g-prospect-filtres .g-select, .g-prospect-filtres .g-input { width: 100%; }
+.g-prospect-add[hidden] { display: none; }
+.g-prospect-add { margin-bottom: 1rem; }
+@media (max-width: 1200px) { .g-prospect-filtres { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); } }
+.g-grid-trois { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); align-items: start; }
+/* Équipe : bouton « Gérer » aligné à droite de chaque membre, teinté ; panneau ouvert sous la ligne */
+.g-member { position: relative; }
+.g-member:has(> .g-member-manage:not([open])) .g-member-head { padding-right: 6.4rem; }
+.g-member-manage:not([open]) { position: absolute; top: .85rem; right: .9rem; margin: 0; }
+.g-member-manage > summary.g-btn { background: var(--t-rdv-bg); box-shadow: none; }
+.g-member-manage > summary.g-btn:hover { background: #dde8ff; }
+@media (max-width: 640px) { .g-member:has(> .g-member-manage:not([open])) .g-member-head { padding-right: 0; } .g-member-manage:not([open]) { position: static; margin-top: .55rem; } }

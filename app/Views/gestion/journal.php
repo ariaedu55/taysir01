@@ -11,6 +11,14 @@ use App\Services\Access;
 
 $tons = ['acces_refuse' => 'urgent', 'piece_telechargee' => 'ech', 'affectation' => 'rdv', 'connexion' => 'neutre',
     'poste_change' => 'ori', 'mission_attribuee' => 'ori', 'mission_retiree' => 'ori', 'compte_desactive' => 'neutre', 'compte_reactive' => 'ok', 'membre_invite' => 'ok'];
+// Lecture humaine : objet en français, détail en étiquettes, adresse IP à part
+$objets = ['compte' => 'Compte', 'dossier' => 'Dossier', 'personne' => 'Fiche personne', 'prospect' => 'Prospect', 'campagne' => 'Campagne',
+    'modele' => 'Modèle', 'export' => 'Export', 'visite' => 'Visite', 'pop-up' => 'Pop-up', 'e-mail' => 'E-mail', 'piece' => 'Pièce'];
+$cles = ['action' => 'Action', 'public' => 'Public', 'personne' => 'Personne', 'modele' => 'Modèle', 'conseiller' => 'Conseiller',
+    'requirement_id' => 'Pièce attendue', 'document_id' => 'Document', 'fichiers' => 'Fichiers', 'receipt' => 'Reçu', 'ajoutes' => 'Ajoutés',
+    'doublons' => 'Doublons', 'avant' => 'Avant', 'apres' => 'Après', 'date' => 'Date', 'canal' => 'Canal', 'dossier' => 'Dossier',
+    'lignes' => 'Lignes', 'appareil' => 'Appareil', 'serveur' => 'Serveur', 'resultat' => 'Résultat', 'mode' => 'Mode', 'envoi_reel' => 'Envoi réel'];
+$valeur = static fn (mixed $v): string => is_bool($v) ? ($v ? 'oui' : 'non') : (is_scalar($v) ? str_replace(['_', '-'], ' ', (string) $v) : json_encode($v, JSON_UNESCAPED_UNICODE));
 ?>
 <div class="g-toolbar">
     <div class="g-views" role="group" aria-label="Filtrer par action">
@@ -32,9 +40,9 @@ $tons = ['acces_refuse' => 'urgent', 'piece_telechargee' => 'ech', 'affectation'
                     <tr>
                         <td><?= e(g_date($l['created_at'], true)) ?></td>
                         <td><span class="g-badge is-<?= e($tons[$l['action']] ?? 'neutre') ?>"><span class="g-dot"></span><?= e($actions[$l['action']] ?? $l['action']) ?></span></td>
-                        <td data-label="Auteur"><?= $l['first_name'] ? e($l['first_name'] . ' ' . $l['last_name']) . ' <small class="g-muted">' . e($l['role'] === 'client' ? 'Client' : Access::libelle((string) $l['role'])) . '</small>' : '<span class="g-muted">visiteur</span>' ?></td>
-                        <td data-label="Objet"><?= e(trim(($l['subject_type'] ?? '') . ' ' . ($l['subject_ref'] ?? ''))) ?></td>
-                        <td data-label="Détail" class="g-muted"><?= e(implode(' · ', array_map(static fn ($k, $v) => $k . ' : ' . (is_scalar($v) ? $v : json_encode($v)), array_keys($detail), $detail))) ?><?= $l['ip'] ? ' · ' . e($l['ip']) : '' ?></td>
+                        <td data-label="Auteur" class="g-journal-auteur"><?= $l['first_name'] ? '<strong>' . e($l['first_name'] . ' ' . $l['last_name']) . '</strong><small class="g-muted">' . e($l['role'] === 'client' ? 'Client' : Access::libelle((string) $l['role'])) . '</small>' : '<span class="g-muted">Visiteur</span>' ?></td>
+                        <td data-label="Objet"><?php $ref = (string) ($l['subject_ref'] ?? ''); ?><?= e(trim(($objets[$l['subject_type'] ?? ''] ?? ucfirst((string) ($l['subject_type'] ?? ''))) . ' ' . (ctype_digit($ref) ? 'n° ' . $ref : $ref))) ?></td>
+                        <td data-label="Détail"><div class="g-journal-detail"><?php foreach ($detail as $k => $v): ?><span class="g-journal-tag"><em><?= e($cles[$k] ?? ucfirst(str_replace('_', ' ', (string) $k))) ?></em> <?= e($valeur($v)) ?></span><?php endforeach; ?><?php if ($l['ip']): ?><small class="g-muted">IP <?= e($l['ip']) ?></small><?php endif; ?></div></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

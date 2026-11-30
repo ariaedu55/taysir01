@@ -41,7 +41,7 @@ if ($responsable) {
 $initiales = static fn (string $first, string $last): string => mb_substr($first, 0, 1) . mb_substr($last, 0, 1);
 $auteurs = ['client' => 'Client'] + Access::POSTES;
 ?>
-<p class="g-back"><a class="g-btn g-btn-sm" href="<?= e(url('/gestion/dossiers/')) ?>"><?= gestion_icone('collapse', 15) ?> Dossiers</a></p>
+<?php if (empty($fragment)): ?><p class="g-back"><a class="g-btn g-btn-sm" href="<?= e(url('/gestion/dossiers/')) ?>"><?= gestion_icone('collapse', 15) ?> Dossiers</a></p><?php endif; ?>
 
 <header class="g-case-head">
     <div>
@@ -139,6 +139,17 @@ $auteurs = ['client' => 'Client'] + Access::POSTES;
                 </ul>
             <?php endif; ?>
         </section>
+        <?php if ($responsable) partial('request-follow-up', ['request' => $request, 'staff' => true, 'canEdit' => true]); ?>
+        <section class="g-card" aria-labelledby="infos">
+            <div class="g-card-head"><h3 id="infos"><span class="g-head-icon" aria-hidden="true"><?= gestion_icone('users', 18) ?></span>Informations transmises</h3></div>
+            <dl class="g-dl">
+                <?php foreach ($infos as $label => $value): ?>
+                    <dt><?= e($label) ?></dt><dd><?= e($value) ?></dd>
+                <?php endforeach; ?>
+            </dl>
+            <?php if ($responsable && !empty($request['message'])): ?><p class="g-quote"><?= nl2br(e($request['message'])) ?></p><?php endif; ?>
+            <?php if (!$responsable): ?><p class="g-locked"><?= gestion_icone('lock', 16) ?> Identité et précisions du formulaire réservées au responsable.</p><?php endif; ?>
+        </section>
     </div>
 
     <div class="g-grid">
@@ -176,7 +187,7 @@ $auteurs = ['client' => 'Client'] + Access::POSTES;
                         <form method="post" action="<?= e(url('/gestion/dossiers/' . $ref . '/attribution/')) ?>" class="g-assign-release">
                             <?= csrf_field() ?>
                             <input type="hidden" name="poste" value="<?= e($poste) ?>"><input type="hidden" name="operation" value="liberer">
-                            <button class="g-link-btn" type="submit">Remettre dans la file (<?= e(mb_strtolower(Access::AFFECTATIONS[$poste])) ?>)</button>
+                            <button class="g-btn g-btn-sm" type="submit"><?= gestion_icone('queue', 15) ?> Remettre dans la file (<?= e(mb_strtolower(Access::AFFECTATIONS[$poste])) ?>)</button>
                         </form>
                     <?php endforeach; ?>
                 </div>
@@ -302,16 +313,5 @@ $auteurs = ['client' => 'Client'] + Access::POSTES;
             <?php endif; ?>
         </section>
 
-        <?php if ($responsable) partial('request-follow-up', ['request' => $request, 'staff' => true, 'canEdit' => true]); ?>
-        <section class="g-card" aria-labelledby="infos">
-            <div class="g-card-head"><h3 id="infos"><span class="g-head-icon" aria-hidden="true"><?= gestion_icone('users', 18) ?></span>Informations transmises</h3></div>
-            <dl class="g-dl">
-                <?php foreach ($infos as $label => $value): ?>
-                    <dt><?= e($label) ?></dt><dd><?= e($value) ?></dd>
-                <?php endforeach; ?>
-            </dl>
-            <?php if ($responsable && !empty($request['message'])): ?><p class="g-quote"><?= nl2br(e($request['message'])) ?></p><?php endif; ?>
-            <?php if (!$responsable): ?><p class="g-locked"><?= gestion_icone('lock', 16) ?> Identité et précisions du formulaire réservées au responsable.</p><?php endif; ?>
-        </section>
     </div>
 </div>

@@ -22,20 +22,11 @@ final class ProspectController extends EspaceController
 
     public function index(): void
     {
+        // Étape 15 (docs/plan-refonte-gestion-3.md) : la liste est lue par l'explorateur (/gestion/api/prospection/…)
         $actor = Auth::user();
-        $query = mb_substr(trim($this->filter('q') ?? ''), 0, 80);
-        $filter = $this->filter('vue') ?? '';
-        $campaign = (int) ($this->filter('campagne') ?? 0);
-        $school = (int) ($this->filter('etablissement') ?? 0);
-        $level = mb_substr(trim($this->filter('niveau') ?? ''), 0, 80);
-        [$rows, $total, $page] = Prospect::search($actor, $query, $filter, $campaign, (int) ($this->filter('page') ?? 1), school: $school, level: $level);
-        $manage = Access::gereCampagnes($actor);
         $this->page('prospects', 'prospects', $actor['role'] === 'commerciale' ? 'Mes prospects' : 'Prospects', Prospect::catalog($actor) + [
-            'query' => $query, 'filter' => $filter, 'campaign' => $campaign, 'rows' => $rows, 'total' => $total, 'page' => $page,
-            'stats' => Prospect::stats($actor), 'manage' => $manage,
-            'school' => $school, 'level' => $level,
-            'assignees' => $manage ? array_filter(User::staff(true), static fn (array $member): bool => $member['role'] === 'commerciale'
-                && ($actor['role'] === 'admin' || (int) $member['agency_id'] === (int) $actor['agency_id'])) : [],
+            'stats' => Prospect::stats($actor),
+            'manage' => Access::gereCampagnes($actor),
         ]);
     }
 
@@ -58,8 +49,12 @@ final class ProspectController extends EspaceController
         $actor = Auth::user();
         try {
             $data = [];
-            foreach (['first_name', 'last_name', 'phone', 'email', 'level'] as $field) {
+            foreach (['first_name', 'last_name', 'phone', 'email', 'level', 'parent_name', 'parent_phone'] as $field) {
                 $data[$field] = FormInput::text($field, 191);
+            }
+            // Étape 13 : niveau choisi dans la liste (6e au doctorat)
+            if (!in_array($data['level'], Prospect::niveaux(), true)) {
+                throw new DomainException('Choisissez le niveau dans la liste.');
             }
             [$ids] = Prospect::collect($actor, self::number('school'), self::number('campaign'), [1 => ProspectImport::validate($data)], false);
             if ($ids === []) {
@@ -112,7 +107,9 @@ final class ProspectController extends EspaceController
             $this->back(['prospection' => $exception->getMessage()], self::LIST . $id . '/');
         }
         Session::flash('_success', 'Suivi enregistré.');
-        redirect_to(self::LIST . $id . '/');
+        // Depuis le panneau de l'explorateur : retour à la page des prospects, fiche rouverte
+        $retour = (string) ($_POST['retour'] ?? '');
+        redirect_to(preg_match('#\A/gestion/(prospects|prospects/etablissements|prospects/campagnes)/\?fiche=\d+\z#', $retour) ? $retour : self::LIST . $id . '/');
     }
 
     public function catalog(): void
