@@ -19,7 +19,6 @@ $indicators = [
     $me['role'] === 'commerciale' ? ['Relances à faire', $stats['relances'], 'ech', 'clock', 'relances'] : ['Non attribués', $stats['libres'], 'ech', 'queue', 'libres'],
     ['À rappeler', (int) ($stats['a_rappeler'] ?? 0), 'pro', 'phone', 'a-rappeler'],
     ['Intéressés', (int) ($stats['interesses'] ?? 0), 'ori', 'target', 'interesse'],
-    ['Transmis à l’accueil', $stats['transmis'], 'ok', 'check', 'transmis'],
 ];
 $libellesVues = ['libres' => 'Non attribués', 'relances' => 'Relances à faire', 'a-rappeler' => 'À rappeler', 'interesse' => 'Intéressés', 'transmis' => 'Transmis à l’accueil'];
 $config = ['racine' => 'campagnes', 'contexte' => [], 'niveaux' => ProspectionExplorateur::niveaux($me, 'prospects')];

@@ -22,21 +22,27 @@ $root = $racine ?? '/gestion/dossiers/';
 $nombreTotal = array_sum($counts);
 $vide = ['statut' => '', 'vue' => '', 'pieces' => '', 'paiement' => ''];
 $poser = static fn (array $p): string => http_build_query($p + $vide);
-$cartes = [
-    [$poser([]), 'Tous les dossiers', $nombreTotal, 'folder', 'neutre'],
-    [$poser(['statut' => 'nouvelle']), 'Nouveaux', (int) ($counts['nouvelle'] ?? 0), 'inbox', 'rdv'],
-    [$poser(['statut' => 'en-cours']), 'En cours', (int) ($counts['en-cours'] ?? 0), 'clock', 'ech'],
-    [$poser(['statut' => 'attente-client']), 'En attente du client', (int) ($counts['attente-client'] ?? 0), 'chat', 'ori'],
-    [$poser(['statut' => 'terminee']), 'Terminés', (int) ($counts['terminee'] ?? 0), 'check', 'ok'],
-];
-if ($aPrendre !== null) {
-    $cartes[] = [$poser(['vue' => 'a-prendre']), 'À prendre', $aPrendre, 'queue', 'jour'];
-}
-if ($root !== '/gestion/traitement/pieces/') {
-    $cartes[] = [$poser(['pieces' => 'a-verifier']), 'Pièces à vérifier', $aVerifier, 'file', 'pro'];
-}
-if ($enRetard !== null) {
-    $cartes[] = [$poser(['paiement' => 'retard']), 'Paiement en retard', $enRetard, 'wallet', 'urgent'];
+$carteTout = [$poser([]), 'Tous les dossiers', $nombreTotal, 'folder', 'neutre'];
+$carteNouveaux = [$poser(['statut' => 'nouvelle']), 'Nouveaux', (int) ($counts['nouvelle'] ?? 0), 'inbox', 'rdv'];
+$carteEnCours = [$poser(['statut' => 'en-cours']), 'En cours', (int) ($counts['en-cours'] ?? 0), 'clock', 'ech'];
+$carteAttente = [$poser(['statut' => 'attente-client']), 'En attente du client', (int) ($counts['attente-client'] ?? 0), 'chat', 'ori'];
+$carteTermines = [$poser(['statut' => 'terminee']), 'Terminés', (int) ($counts['terminee'] ?? 0), 'check', 'ok'];
+$carteAPrendre = [$poser(['vue' => 'a-prendre']), 'À prendre', (int) ($aPrendre ?? 0), 'queue', 'jour'];
+$cartePieces = [$poser(['pieces' => 'a-verifier']), 'Pièces à vérifier', $aVerifier, 'file', 'pro'];
+
+// Quatre raccourcis au maximum ; les autres états restent filtrables dans la liste.
+if ($root === '/gestion/dossiers/') {
+    $cartes = [$carteTout, $carteNouveaux, $carteEnCours, $carteAttente];
+} elseif ($root === '/gestion/traitement/pieces/') {
+    $cartes = [$cartePieces, $carteNouveaux, $carteEnCours, $carteAttente];
+} elseif ($servicePoste === 'a-orienter') {
+    $cartes = $aPrendre !== null
+        ? [$carteAPrendre, $carteNouveaux, $carteEnCours, $carteAttente]
+        : [$carteTout, $carteNouveaux, $carteEnCours, $carteAttente];
+} elseif ($servicePoste === 'traitement') {
+    $cartes = [$aPrendre !== null ? $carteAPrendre : $carteTout, $cartePieces, $carteEnCours, $carteAttente];
+} else {
+    $cartes = [$carteTout, $carteEnCours, $carteAttente, $carteTermines];
 }
 $aides = [
     'a-orienter' => 'Dossiers confiés à l’orientation (dans sa file ou à une personne), pas encore transmis au traitement.',

@@ -39,7 +39,6 @@ $tons = ['nouveau' => 'blue', 'contacte' => 'amber', 'interesse' => 'green', 'a-
     <div class="g-kpi is-ech"><span class="g-kpi-icon"><?= gestion_icone('phone') ?></span><strong><?= (int) ($parEtat['a-rappeler'] ?? 0) ?></strong><span class="g-kpi-label">À rappeler</span></div>
     <div class="g-kpi is-ok"><span class="g-kpi-icon"><?= gestion_icone('check') ?></span><strong><?= (int) ($parEtat['interesse'] ?? 0) ?></strong><span class="g-kpi-label">Intéressés</span></div>
     <div class="g-kpi is-fin"><span class="g-kpi-icon"><?= gestion_icone('send') ?></span><strong><?= (int) ($parEtat['transmis'] ?? 0) ?></strong><span class="g-kpi-label">Transmis à l’accueil</span></div>
-    <div class="g-kpi is-pro"><span class="g-kpi-icon"><?= gestion_icone('flag') ?></span><strong><?= count($ecole['parCampagne']) ?></strong><span class="g-kpi-label">Campagnes</span></div>
 </section>
 
 <?php if (empty($fragment)): ?>

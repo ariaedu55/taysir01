@@ -49,7 +49,7 @@ $siteName = config('site.name');
     <?php foreach ($scripts ?? [] as $script): ?>
         <script src="<?= e(asset($script)) ?>" defer></script>
     <?php endforeach; ?>
-    <?php if ($assistantEnabled = config('assistant.enabled', false)): ?>
+<?php if ($assistantEnabled = config('assistant.enabled', false) && empty($hideAssistant)): ?>
         <link rel="stylesheet" href="<?= e(asset('css/assistant.css')) ?>">
         <script src="<?= e(asset('js/assistant.js')) ?>" defer></script>
     <?php endif; ?>

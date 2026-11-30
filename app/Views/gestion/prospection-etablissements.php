@@ -15,7 +15,6 @@ $root = '/gestion/prospects/etablissements/';
 $actifs = count(array_filter($toutes, static fn (array $s): bool => (bool) $s['active']));
 $collectes = array_sum(array_map(static fn (array $s): int => (int) $s['prospects'], $toutes));
 $sansProspect = count(array_filter($toutes, static fn (array $s): bool => (int) $s['prospects'] === 0 && $s['active']));
-$transmis = array_sum(array_map(static fn (array $s): int => (int) $s['transmis'], $toutes));
 $filtres = ['q' => $q ?: null, 'type' => $type ?: null, 'etat' => $etat ?: null];
 ?>
 <div class="g-actions-page">
@@ -26,7 +25,6 @@ $filtres = ['q' => $q ?: null, 'type' => $type ?: null, 'etat' => $etat ?: null]
     <a class="g-kpi is-rdv" href="<?= e(url($root)) ?>"<?= $etat === '' && $type === '' && $q === '' ? ' aria-current="true"' : '' ?>><span class="g-kpi-icon"><?= gestion_icone('building') ?></span><strong><?= count($toutes) ?></strong><span class="g-kpi-label">Établissements</span></a>
     <a class="g-kpi is-ok" href="<?= e(g_filtre($root, ['etat' => 'actifs'])) ?>"<?= $etat === 'actifs' ? ' aria-current="true"' : '' ?>><span class="g-kpi-icon"><?= gestion_icone('check') ?></span><strong><?= $actifs ?></strong><span class="g-kpi-label">Actifs</span></a>
     <div class="g-kpi is-pro"><span class="g-kpi-icon"><?= gestion_icone('users') ?></span><strong><?= $collectes ?></strong><span class="g-kpi-label">Prospects collectés</span></div>
-    <div class="g-kpi is-fin"><span class="g-kpi-icon"><?= gestion_icone('send') ?></span><strong><?= $transmis ?></strong><span class="g-kpi-label">Transmis à l’accueil</span></div>
     <div class="g-kpi is-ech"><span class="g-kpi-icon"><?= gestion_icone('alert') ?></span><strong><?= $sansProspect ?></strong><span class="g-kpi-label">Actifs sans prospect</span></div>
 </section>
 

@@ -463,6 +463,14 @@ try {
     $c = $nav['comptable']->get('/gestion/personnes/nouvelle/');
     $t = $nav['traitement']->post('/gestion/personnes/nouvelle/', ['first_name' => 'X', 'last_name' => 'Interditprs', 'phone' => '77 333 44 55']);
     $verifier('P4 bis', 'Comptable et traitement ne créent pas de fiche', $c['code'] === 403 && $t['code'] === 403 && (int) $db->query("SELECT COUNT(*) FROM people WHERE last_name = 'Interditprs'")->fetchColumn() === 0, $c['code'] . ' / ' . $t['code']);
+    $menuComptable = $nav['comptable']->get('/gestion/');
+    $menuTraitement = $nav['traitement']->get('/gestion/');
+    $verifier('P4 bis', 'Le menu masque la création pour comptable et traitement, tout en gardant la consultation',
+        !str_contains($menuComptable['body'], '/gestion/personnes/nouvelle/')
+        && !str_contains($menuTraitement['body'], '/gestion/personnes/nouvelle/')
+        && str_contains($menuComptable['body'], '/gestion/personnes/')
+        && str_contains($menuTraitement['body'], '/gestion/personnes/'),
+        'création absente ; liste conservée');
     $r = $nav['secretaire']->post('/gestion/personnes/nouvelle/', ['first_name' => 'Sans', 'last_name' => 'Jetonprs', 'phone' => '77 444 55 66'], false);
     $verifier('P12', 'Création sans jeton CSRF', $r['code'] === 419, (string) $r['code']);
 

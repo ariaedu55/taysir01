@@ -37,9 +37,7 @@ $cartes = [
     ['demande', 'À confirmer', $indicateurs['a_confirmer'], 'clock', 'ech', g_filtre($root, ['statut' => 'demande'])],
     ['', 'Aujourd’hui', $indicateurs['aujourdhui'], 'sun', 'rdv', url($root)],
     ['', 'Cette semaine', $indicateurs['semaine'], 'calendar', 'ori', url($root . '?vue=semaine')],
-    ['honore', 'Honorés ce mois', $indicateurs['honores'], 'check', 'ok', g_filtre($root, ['statut' => 'honore'])],
     ['absent', 'Absents ce mois', $indicateurs['absents'], 'alert', 'urgent', g_filtre($root, ['statut' => 'absent'])],
-    ['annule', 'Annulés ou reportés', $indicateurs['annules'], 'close', 'neutre', g_filtre($root, ['statut' => 'annule'])],
 ];
 ?>
 <div class="g-actions-page">

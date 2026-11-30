@@ -2,7 +2,7 @@
 /** @var int $lockedFor Secondes de blocage restantes après trop de tentatives */
 $errors = errors();
 ?>
-<main id="contenu" class="auth">
+<main id="contenu" class="auth auth--login">
     <?php partial('auth-aside', ['photo' => 'hero/calgary-portrait', 'caption' => 'Calgary · Canada']); ?>
 
     <section class="auth-panel" aria-labelledby="connexion-titre">

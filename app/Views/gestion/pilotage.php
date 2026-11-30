@@ -23,7 +23,6 @@ $rdvLibelles = ['honore' => ['Honorés', 'green'], 'absent' => ['Absents', 'oran
 <div class="g-kpis">
     <div class="g-kpi is-rdv"><span class="g-kpi-icon" aria-hidden="true"><?= gestion_icone('folder', 20) ?></span><strong><?= e($nombre($kpis['ouverts'])) ?></strong><span class="g-kpi-label">Dossiers ouverts ce mois</span></div>
     <div class="g-kpi is-neutre"><span class="g-kpi-icon" aria-hidden="true"><?= gestion_icone('clock', 20) ?></span><strong><?= e($nombre($kpis['enCours'])) ?></strong><span class="g-kpi-label">Dossiers en cours</span></div>
-    <div class="g-kpi is-ok"><span class="g-kpi-icon" aria-hidden="true"><?= gestion_icone('check', 20) ?></span><strong><?= e($nombre($kpis['termines'])) ?></strong><span class="g-kpi-label">Terminés ce mois</span></div>
     <div class="g-kpi is-fin"><span class="g-kpi-icon" aria-hidden="true"><?= gestion_icone('chart', 20) ?></span><strong><?= e($nombre($kpis['encaisse'])) ?></strong><span class="g-kpi-label">Encaissé ce mois (FCFA)</span></div>
     <div class="g-kpi is-ech"><span class="g-kpi-icon" aria-hidden="true"><?= gestion_icone('alert', 20) ?></span><strong><?= e($nombre($kpis['reste'])) ?></strong><span class="g-kpi-label">Reste à encaisser (FCFA)</span></div>
 </div>

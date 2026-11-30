@@ -29,9 +29,7 @@ $cartes = [
     ['demande', 'À confirmer', $indicateurs['a_confirmer'], 'clock', 'ech', null],
     ['', 'Aujourd’hui', $indicateurs['aujourdhui'], 'sun', 'rdv', url('/gestion/agenda/')],
     ['', 'Cette semaine', $indicateurs['semaine'], 'calendar', 'ori', url('/gestion/agenda/?vue=semaine')],
-    ['honore', 'Honorés ce mois', $indicateurs['honores'], 'check', 'ok', null],
     ['absent', 'Absents ce mois', $indicateurs['absents'], 'alert', 'urgent', null],
-    ['annule', 'Annulés ou reportés', $indicateurs['annules'], 'close', 'neutre', null],
 ];
 ?>
 <div class="g-actions-page">

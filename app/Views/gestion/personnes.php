@@ -17,8 +17,14 @@ $cartes = [
     ['', 'Fiches', 'total', 'users', 'rdv'],
     ['compte', 'Avec compte client', 'compte', 'user', 'ok'],
     ['dossier', 'Avec un dossier ouvert', 'dossier', 'folder', 'ori'],
-    ['prospects', 'Issues de la prospection', 'prospects', 'target', 'pro'],
     ['rapprocher', 'À rapprocher', 'rapprocher', 'alert', 'ech'],
+];
+$filtresVue = [
+    '' => 'Tous les clients',
+    'compte' => 'Avec compte client',
+    'dossier' => 'Avec un dossier ouvert',
+    'prospects' => 'Issues de la prospection',
+    'rapprocher' => 'À rapprocher',
 ];
 $erreurCreation = array_intersect_key(errors(), array_flip(['creation', 'first_name', 'last_name', 'phone', 'email', 'birth_date'])) !== [];
 ?>
@@ -41,7 +47,7 @@ $erreurCreation = array_intersect_key(errors(), array_flip(['creation', 'first_n
     <div class="g-section-titre"><h2 id="liste-clients"><span class="g-head-icon" aria-hidden="true"><?= gestion_icone('users', 18) ?></span>Liste des clients</h2></div>
     <form class="g-liste-filtres" data-liste-filtres role="search">
         <label class="g-liste-recherche"><span class="sr-only">Rechercher un client</span><?= gestion_icone('search', 16) ?><input class="g-input" type="search" name="q" value="<?= e($q) ?>" placeholder="Nom, téléphone ou e-mail" autocomplete="off"></label>
-        <label><span class="sr-only">Afficher</span><select class="g-select" name="vue"><?php foreach ($cartes as [$cle, $libelle]): ?><option value="<?= e($cle) ?>"<?= $vue === $cle ? ' selected' : '' ?>><?= e($cle === '' ? 'Tous les clients' : $libelle) ?></option><?php endforeach; ?></select></label>
+        <label><span class="sr-only">Afficher</span><select class="g-select" name="vue"><?php foreach ($filtresVue as $cle => $libelle): ?><option value="<?= e($cle) ?>"<?= $vue === $cle ? ' selected' : '' ?>><?= e($libelle) ?></option><?php endforeach; ?></select></label>
     </form>
     <div class="g-table-wrap" data-liste-corps>
         <?php require __DIR__ . '/personnes-liste.php'; ?>

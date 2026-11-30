@@ -571,7 +571,13 @@ final class Access
         ];
         $nav = [];
         foreach ($groupes as [$titre, $famille, $items]) {
-            $items = array_values(array_filter($items, static fn (array $item): bool => self::peut($user, $item[3])));
+            $items = array_values(array_filter($items, static function (array $item) use ($user): bool {
+                if ($item[2] === '/gestion/personnes/nouvelle/') {
+                    return self::peutCreerPersonne($user);
+                }
+
+                return self::peut($user, $item[3]);
+            }));
             if ($items !== []) {
                 $nav[] = [$titre, $famille, $items];
             }

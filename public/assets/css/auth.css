@@ -103,6 +103,34 @@ a.module:hover { transform: translateY(-4px); box-shadow: inset 0 1px 0 #fff, 0 
 }
 .auth-help { margin-top: .8rem; text-align: center; }
 
+/* Connexion : formulaire contenu, dégagé de l’en-tête fixe et sans débordement. */
+.auth--login { grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); background: var(--surface); }
+.auth--login .auth-panel { min-width: 0; min-height: 100svh; padding: calc(var(--header-h) + 3rem) clamp(1.2rem, 4vw, 3.25rem) 2.5rem; }
+.auth--login .auth-card { width: min(100%, 31rem); padding: clamp(1.35rem, 2.6vw, 2.1rem); border: 1px solid var(--line); border-radius: 1.35rem; background: var(--white); box-shadow: 0 18px 44px #0a0a0a0c; }
+.auth--login h1 { max-width: 14ch; font-size: clamp(2rem, 3vw, 2.65rem); line-height: 1.15; }
+.auth--login .auth-lead { max-width: 38ch; font-size: .98rem; line-height: 1.6; }
+.auth--login .auth-form { gap: 1rem; margin-top: 1.45rem; }
+.auth--login .auth-submit { min-height: 50px; }
+.auth--login .auth-switch { margin-top: 1.15rem; font-size: .88rem; }
+
+@media (max-width: 70rem) {
+    .auth--login { grid-template-columns: minmax(0, 1fr); }
+    .auth--login .auth-visual { display: none; }
+    .auth--login .auth-panel { place-items: start center; min-height: 100svh; padding: calc(var(--header-h) + 2.5rem) var(--gutter) 3rem; }
+    .auth--login .auth-card { width: min(100%, 29rem); }
+}
+
+@media (max-width: 34rem) {
+    .auth--login .auth-panel { padding: calc(var(--header-h) + 2rem) max(1rem, env(safe-area-inset-left)) max(2rem, env(safe-area-inset-bottom)); }
+    .auth--login .auth-card { padding: 1.2rem; border-radius: 1.1rem; }
+    .auth--login h1 { font-size: clamp(1.85rem, 8vw, 2.2rem); }
+    .auth--login .auth-lead { margin-top: .55rem; font-size: .92rem; }
+    .auth--login .auth-form { gap: .85rem; margin-top: 1.2rem; }
+    .auth--login .field input:not([type="checkbox"], [type="radio"]) { min-height: 48px; }
+    .auth--login .auth-forgot { margin-top: -.1rem; }
+    .auth--login .auth-switch { margin-top: 1rem; }
+}
+
 /* Comptes rendus partagés dans l'espace client (gestion, étape 2C) */
 .client-notes { margin-bottom: 1.2rem; }
 .client-notes ul { display: grid; gap: .7rem; margin: 1rem 0 0; padding: 0; list-style: none; }

@@ -85,6 +85,7 @@ final class AuthController extends Controller
             'styles' => ['css/auth.css'],
             'scripts' => ['js/auth.js'],
             'lockedFor' => Auth::lockedFor(),
+            'hideAssistant' => true,
         ]);
     }
 

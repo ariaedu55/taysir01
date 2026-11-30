@@ -42,7 +42,6 @@ $max = max([1, ...array_map('intval', $indicateurs['parCategorie'])]);
 
 <section class="g-kpis" aria-label="Dépenses">
     <div class="g-kpi is-ech"><span class="g-kpi-icon"><?= gestion_icone('receipt') ?></span><strong><?= e($n($indicateurs['mois'])) ?></strong><span class="g-kpi-label">Dépensé en <?= e($libelleMois) ?> (FCFA) · <?= (int) $indicateurs['nombre'] ?> dépense<?= $indicateurs['nombre'] > 1 ? 's' : '' ?></span></div>
-    <div class="g-kpi is-neutre"><span class="g-kpi-icon"><?= gestion_icone('clock') ?></span><strong><?= e($n($indicateurs['precedent'])) ?></strong><span class="g-kpi-label">Mois précédent (FCFA)</span></div>
     <div class="g-kpi is-rdv"><span class="g-kpi-icon"><?= gestion_icone('chart') ?></span><strong><?= e($n($indicateurs['annee'])) ?></strong><span class="g-kpi-label">Depuis janvier (FCFA)</span></div>
     <div class="g-kpi is-ok"><span class="g-kpi-icon"><?= gestion_icone('check') ?></span><strong><?= e($n($indicateurs['encaisse'])) ?></strong><span class="g-kpi-label">Encaissé ce mois (FCFA)</span></div>
     <div class="g-kpi is-<?= $resultat >= 0 ? 'ok' : 'urgent' ?>"><span class="g-kpi-icon"><?= gestion_icone($resultat >= 0 ? 'chart' : 'alert') ?></span><strong><?= $resultat < 0 ? '−' : '' ?><?= e($n(abs($resultat))) ?></strong><span class="g-kpi-label">Résultat du mois (FCFA)</span></div>

@@ -41,12 +41,11 @@ $joursFr = ['', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'di
     <button class="g-kpi is-ech" type="button" data-liste-poser="etat=attente"><span class="g-kpi-icon"><?= gestion_icone('clock') ?></span><strong><?= count($enAttente) ?></strong><span class="g-kpi-label">En attente<?= $attenteMoyenne !== null ? ' · ' . $attenteMoyenne . ' min' : '' ?></span></button>
     <button class="g-kpi is-ori" type="button" data-liste-poser="etat=recu"><span class="g-kpi-icon"><?= gestion_icone('chat') ?></span><strong><?= count($enEntretien) ?></strong><span class="g-kpi-label">En entretien</span></button>
     <button class="g-kpi is-ok" type="button" data-liste-poser="etat=termine"><span class="g-kpi-icon"><?= gestion_icone('check') ?></span><strong><?= count($terminees) ?></strong><span class="g-kpi-label">Terminées</span></button>
-    <div class="g-kpi is-fin"><span class="g-kpi-icon"><?= gestion_icone('calendar') ?></span><strong><?= $rdvArrives ?> / <?= count($rdv) ?></strong><span class="g-kpi-label">Rendez-vous arrivés</span></div>
 </section>
 
 <?php if ($rdv !== []): ?>
 <section aria-labelledby="rdv-jour">
-    <div class="g-section-titre"><h2 id="rdv-jour"><span class="g-head-icon" aria-hidden="true"><?= gestion_icone('calendar', 18) ?></span>Attendus en rendez-vous aujourd’hui</h2><span class="g-count"><?= count($rdv) ?></span></div>
+    <div class="g-section-titre"><h2 id="rdv-jour"><span class="g-head-icon" aria-hidden="true"><?= gestion_icone('calendar', 18) ?></span>Attendus en rendez-vous aujourd’hui</h2><span class="g-count"><?= $rdvArrives ?> arrivés / <?= count($rdv) ?></span></div>
     <ul class="g-rdv-jour g-card">
         <?php foreach ($rdv as $a): $arrive = in_array((int) $a['id'], $arrivees, true); ?>
             <li class="<?= $arrive ? 'is-arrive' : '' ?>">

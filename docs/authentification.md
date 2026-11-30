@@ -53,7 +53,7 @@ Première brique du portail décrit dans [vision-plateforme.md](vision-plateform
 
 ### Interface
 
-- `app/Views/auth/register.php` et `login.php` : écran partagé, avec à gauche une photo de destination (Paris ou Toronto), le logo, une phrase en Playfair et trois avantages en verre ; à droite le formulaire. Sous 62rem, le formulaire seul.
+- `app/Views/auth/register.php` et `login.php` : écran partagé, avec à gauche une photo de destination, le logo et trois avantages ; à droite le formulaire. La connexion utilise une carte dédiée, décalée sous l’en-tête fixe et limitée à 31rem. Elle passe sur une colonne à 70rem, masque l’image à ce point de rupture et masque l’assistant uniquement sur `/connexion/`.
 - Fragments : `partials/form-field.php` (libellé, aide, erreur reliée par `aria-describedby`, `aria-invalid`, bouton pour afficher le mot de passe), `partials/flash.php` (messages de succès ou d'information), `partials/auth-aside.php` (panneau visuel).
 - `app/Views/client/dashboard.php` : initiales, « Bonjour *Prénom* », profil, modules (Prendre rendez-vous, Faire une demande, et « Bientôt » pour Suivre mes demandes et Mes documents), carte Mon compte, déconnexion.
 - `app/Views/admin/dashboard.php` : compteur et tableau des dernières inscriptions.
