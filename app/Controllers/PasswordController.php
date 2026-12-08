@@ -72,6 +72,8 @@ final class PasswordController extends Controller
             'email' => $user['email'],
             // Invitation d'un membre de l'équipe : première connexion.
             'firstTime' => $user['last_login_at'] === null && $user['role'] !== 'client',
+            // Client invité depuis sa fiche (étape 33) : il active son espace
+            'clientInvite' => self::clientInvite($user),
             'title' => 'Nouveau mot de passe',
             'robots' => 'noindex',
             'styles' => ['css/auth.css'],
@@ -97,16 +99,23 @@ final class PasswordController extends Controller
         Auth::clearFailures();
         Auth::login($user);
         // Premier mot de passe d'un membre de l'équipe invité : pas d'alerte « mot de passe modifié ».
-        if ($user['last_login_at'] !== null || $user['role'] === 'client') {
+        $invite = self::clientInvite($user);
+        if (!$invite && ($user['last_login_at'] !== null || $user['role'] === 'client')) {
             Notifier::passwordChanged($user);
         }
 
-        Session::flash('_success', 'Votre mot de passe est modifié. Vous êtes connecté(e).');
+        Session::flash('_success', $invite ? 'Votre espace est activé. Vous y retrouvez déjà votre dossier.' : 'Votre mot de passe est modifié. Vous êtes connecté(e).');
         // Règle unique (docs/gestion-plan.md §2.4) : /gestion/ pour l'équipe, /mon-espace/ pour un client
         redirect_to(\App\Services\Access::accueil($user));
     }
 
     /** @return array{0: array, 1: array} Jeton de la session encore valable et compte concerné */
+    /** Compte client ouvert par l'équipe et jamais utilisé : le lien sert à activer l'espace. */
+    private static function clientInvite(array $user): bool
+    {
+        return $user['role'] === 'client' && $user['last_login_at'] === null && !empty($user['invited_by']);
+    }
+
     private function current(): array
     {
         $token = Session::get(self::SESSION_KEY);

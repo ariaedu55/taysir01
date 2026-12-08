@@ -193,12 +193,12 @@ $router->post('/gestion/dossiers/{reference}/tuteurs/{id}/revoquer', [GestionTut
 // Personnes et recherche globale (phase 2, 2A) : périmètre d'Access::personnesSql(), refus journalisés
 $personnes = ['auth', 'acces:personnes'];
 $router->get('/gestion/personnes', [GestionPersonnes::class, 'index'], $personnes);
-$router->get('/gestion/accueil', [GestionAccueil::class, 'index'], ['auth', 'acces:accueil-agence']);
+$router->get('/gestion/accueil', [GestionAccueil::class, 'index'], ['auth', 'acces:visiteurs']);
 $router->post('/gestion/accueil', [GestionAccueil::class, 'register'], ['auth', 'acces:accueil-agence']);
-$router->get('/gestion/accueil/liste', [GestionAccueil::class, 'liste'], ['auth', 'acces:accueil-agence']);
-$router->get('/gestion/accueil/{id}', [GestionAccueil::class, 'detail'], ['auth', 'acces:accueil-agence']);
+$router->get('/gestion/accueil/liste', [GestionAccueil::class, 'liste'], ['auth', 'acces:visiteurs']);
+$router->get('/gestion/accueil/{id}', [GestionAccueil::class, 'detail'], ['auth', 'acces:visiteurs']);
 $router->post('/gestion/accueil/arrivee/{id}', [GestionAccueil::class, 'arrivee'], ['auth', 'acces:accueil-agence']);
-$router->post('/gestion/accueil/{id}', [GestionAccueil::class, 'update'], ['auth', 'acces:accueil-agence']);
+$router->post('/gestion/accueil/{id}', [GestionAccueil::class, 'update'], ['auth', 'acces:visiteurs']);
 $router->get('/gestion/doublons', [GestionAccueil::class, 'duplicates'], ['auth', 'acces:doublons']);
 $router->post('/gestion/doublons', [GestionAccueil::class, 'merge'], ['auth', 'acces:doublons']);
 $router->get('/gestion/personnes/liste', [GestionPersonnes::class, 'liste'], $personnes);
@@ -208,6 +208,7 @@ $router->get('/gestion/personnes/{id}', [GestionPersonnes::class, 'show'], $pers
 // 2C : note sur la personne (aucune route de modification ni de suppression, N4) et ouverture d'un dossier (E7)
 $router->post('/gestion/personnes/{id}/notes', [GestionPersonnes::class, 'noter'], $personnes);
 $router->post('/gestion/personnes/{id}/dossier', [GestionPersonnes::class, 'ouvrirDossier'], $personnes);
+$router->post('/gestion/personnes/{id}/inviter', [GestionPersonnes::class, 'inviter'], $personnes);
 $router->get('/gestion/recherche', [GestionRecherche::class, 'index'], ['auth', 'acces:gestion']);
 $prospects = ['auth', 'acces:prospects'];
 $router->get('/gestion/prospects', [GestionProspects::class, 'index'], $prospects);

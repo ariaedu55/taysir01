@@ -235,3 +235,16 @@ Chaque ligne indique l’étape, le fichier et la raison. Plan : [docs/plan-push
 
 ## Étape 31.7 : Recette d’ensemble
 - `docs/suivi/README-etape-31-7-recette.md` (nouveau), `README.md`
+
+## Étape 32 : Recette du parcours complet
+- `app/Services/Access.php`, `routes/web.php`, `app/Controllers/Gestion/ReceptionController.php`, `app/Views/gestion/accueil-agence.php` (liste des visiteurs ouverte aux postes qui reçoivent)
+- `app/Models/Reception.php` (fusion d’une fiche avec un compte)
+- `app/Controllers/Gestion/FinanceController.php`, `app/Views/gestion/finance.php` (solde encaissable après clôture)
+- `app/Services/Assistant/WorkspaceAnswers.php` (réponses d’Alia)
+- `bin/recette.php`, `docs/plan-recette-parcours-complet.md` (nouveau), `docs/suivi/README-etape-32-recette-parcours.md` (nouveau), `README.md`
+
+## Étape 33 : Invitation du client et démarches non publiées
+- `app/Controllers/Gestion/PersonneController.php`, `app/Models/User.php`, `app/Services/Notifier.php`, `app/Models/MailOutbox.php`, `routes/web.php`
+- `app/Views/gestion/personne.php`, `app/Views/gestion/e-mails-liste.php`, `app/Views/gestion/dossier.php`
+- `app/Controllers/PasswordController.php`, `app/Views/auth/reset.php`
+- `bin/recette.php`, `docs/suivi/README-etape-33-invitation-demarches.md` (nouveau), `README.md`

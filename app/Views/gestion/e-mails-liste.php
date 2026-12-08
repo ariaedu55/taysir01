@@ -14,7 +14,7 @@ $kinds = [
     'appointment-agency' => 'Alerte rendez-vous', 'appointment-confirmed' => 'Rendez-vous confirmé',
     'appointment-reminder' => 'Rappel de rendez-vous', 'appointment-moved' => 'Rendez-vous déplacé',
     'appointment-cancelled' => 'Rendez-vous annulé', 'password-reset' => 'Mot de passe oublié', 'password-changed' => 'Mot de passe modifié',
-    'staff-invitation' => 'Invitation équipe', 'request-assigned' => 'Dossier affecté', 'contact-ack' => 'Contact reçu', 'contact-agency' => 'Alerte contact',
+    'staff-invitation' => 'Invitation équipe', 'client-invitation' => 'Invitation client', 'request-assigned' => 'Dossier affecté', 'contact-ack' => 'Contact reçu', 'contact-agency' => 'Alerte contact',
     'note-shared' => 'Compte rendu partagé', 'request-deadline-reminder' => 'Rappel d’échéance', 'resume-quotidien' => 'Résumé quotidien', 'essai' => 'E-mail d’essai',
     'rappel-piece-a-deposer' => 'Rappel : pièce à déposer', 'rappel-piece-a-corriger' => 'Rappel : pièce à corriger', 'rappel-piece-expire' => 'Rappel : pièce à renouveler',
     'rappel-attente-client' => 'Rappel : réponse attendue', 'rappel-echeance-paiement' => 'Rappel : échéance de paiement', 'rappel-paiement-retard' => 'Rappel : paiement en retard',

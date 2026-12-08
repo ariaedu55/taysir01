@@ -61,10 +61,8 @@ $etats = [
     <a class="g-btn" href="<?= e(url('/gestion/dossiers/' . $ref . '/')) ?>"><?= gestion_icone('collapse', 15) ?> Dossier <?= e($ref) ?></a>
     <span class="g-espace"></span>
     <?php if ($open && !$finance['payments']): ?><button class="g-btn<?= $quote ? '' : ' g-btn-primary' ?>" type="button" data-modal="modale-devis"><?= gestion_icone('doc', 16) ?> <?= $quote ? 'Modifier le devis' : 'Établir le devis' ?></button><?php endif; ?>
-    <?php if ($open && $quote): ?>
-        <button class="g-btn" type="button" data-modal="modale-echeance"><?= gestion_icone('calendar', 16) ?> Ajouter une échéance</button>
-        <button class="g-btn g-btn-primary" type="button" data-modal="modale-reglement"><?= gestion_icone('wallet', 16) ?> Enregistrer un règlement</button>
-    <?php endif; ?>
+    <?php if ($open && $quote): ?><button class="g-btn" type="button" data-modal="modale-echeance"><?= gestion_icone('calendar', 16) ?> Ajouter une échéance</button><?php endif; ?>
+    <?php if ($quote && ($open || $solde > 0)): ?><button class="g-btn g-btn-primary" type="button" data-modal="modale-reglement"><?= gestion_icone('wallet', 16) ?> Enregistrer un règlement</button><?php endif; ?>
 </div>
 <?php if ($erreur && $actionEnErreur === ''): ?><p class="g-field-error" role="alert"><?= e($erreur) ?></p><?php endif; ?>
 
@@ -168,7 +166,9 @@ $etats = [
         <div class="g-modal-actions"><button class="g-btn" type="button" data-modal-fermer>Annuler</button><button class="g-btn g-btn-success"><?= gestion_icone('check', 15) ?> Enregistrer l’échéance</button></div>
     </form>
     <?php partial('g-modal-fin'); ?>
+<?php endif; ?>
 
+<?php if ($quote && ($open || $solde > 0)): ?>
     <?php partial('g-modal-debut', ['id' => 'modale-reglement', 'titre' => 'Enregistrer un règlement', 'icone' => 'wallet', 'intro' => 'Un reçu numéroté est créé et le client est prévenu.', 'ouvert' => $actionEnErreur === 'payment']); ?>
     <form method="post" action="<?= e($action) ?>">
         <?= csrf_field() ?><?= $retourChamp ?><input type="hidden" name="action" value="payment">

@@ -78,7 +78,10 @@ final class FinanceController extends EspaceController
                     Audit::log('finance_dossier', 'dossier', $locked['reference'], ['action' => $action, 'receipt' => $receipt], required: true);
                     return true;
                 }
-                RequestRequirement::ensureOpen($locked);
+                // Recette du parcours complet : un dossier terminé peut encore recevoir le solde ; devis et échéancier restent figés
+                if ($action !== 'payment') {
+                    RequestRequirement::ensureOpen($locked);
+                }
                 $amount = filter_var($_POST['amount'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 1_000_000_000]]);
                 if ($amount === false) {
                     throw new DomainException('Indiquez un montant entier positif en FCFA.');

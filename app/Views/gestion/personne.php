@@ -55,6 +55,11 @@ $sous = array_filter([
 </header>
 <div class="g-case-tools">
     <a class="g-btn g-btn-primary g-btn-sm" href="<?= e(url('/gestion/personnes/' . $personne['id'] . '/message/')) ?>"><?= gestion_icone('chat', 15) ?> Envoyer un message</a>
+<?php if (($invitation ?? null) !== null): ?>
+    <form method="post" action="<?= e(url('/gestion/personnes/' . $personne['id'] . '/inviter/')) ?>"><?= csrf_field() ?>
+        <button class="g-btn g-btn-success g-btn-sm" title="Le client reçoit un lien pour choisir son mot de passe ; son espace montre déjà ses dossiers."><?= gestion_icone('send', 15) ?> <?= $invitation === 'renvoyer' ? 'Renvoyer l’invitation' : 'Inviter à créer son espace' ?></button>
+    </form>
+<?php endif; ?>
 <?php if (\App\Services\Access::peut($me, 'donnees-personnelles')): ?>
     <a class="g-btn g-btn-sm" href="<?= e(url('/gestion/personnes/' . $personne['id'] . '/donnees/')) ?>"><?= gestion_icone('lock', 15) ?> Données personnelles</a>
 <?php endif; ?>

@@ -19,7 +19,7 @@ final class MailOutbox extends Model
     private const RETRY_DELAYS = [5, 15, 60, 240];
 
     /** E-mails dont le contenu est effacé après l'envoi (lien de réinitialisation : le jeton ne doit pas rester en base). */
-    private const SENSITIVE = ['password-reset', 'staff-invitation', 'appointment-created', 'appointment-confirmed', 'appointment-reminder', 'appointment-moved'];
+    private const SENSITIVE = ['password-reset', 'staff-invitation', 'client-invitation', 'appointment-created', 'appointment-confirmed', 'appointment-reminder', 'appointment-moved'];
 
     public const STATUSES = ['en-attente' => ['En attente', 'amber'], 'envoye' => ['Envoyé', 'green'], 'echec' => ['Échec', 'grey']];
 

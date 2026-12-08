@@ -855,7 +855,7 @@ try {
     $linked = (int) $db->query("SELECT person_id FROM reception_visits WHERE id = {$visitId} AND state = 'recu'")->fetchColumn();
     $verifier('4A', 'Accueil : visite reçue et une seule fiche créée', $visite['code'] === 303 && $linked > 0
         && (int) $db->query("SELECT COUNT(*) FROM people WHERE last_name = 'VisitePhaseQuatre'")->fetchColumn() === 1
-        && $nav['secretaire']->get($accueil)['code'] === 200 && $nav['comptable']->get($accueil)['code'] === 403, (string) $linked);
+        && $nav['secretaire']->get($accueil)['code'] === 200 && $nav['comptable']->get($accueil)['code'] === 200 && $nav['comptable']->post($accueil, ['first_name' => 'X', 'last_name' => 'Y', 'phone' => '77 600 44 22', 'purpose' => 'Test'])['code'] === 403, (string) $linked);
     $db->prepare('UPDATE people SET email = ? WHERE id = ?')->execute(['doublon4@recette.test', $linked]);
     $double = $personne('Recette', 'DoublonPhaseQuatre', 'doublon4@recette.test');
     $compare = $nav['admin']->get('/gestion/doublons/?a=' . $double . '&b=' . $linked);
@@ -1304,13 +1304,22 @@ try {
         str_contains($vueTenue, $noteTraitee) && !str_contains($vueNonTenue, $secretInterne)
         && $compter("SELECT COUNT(*) FROM user_missions WHERE user_id = ? AND revoked_at IS NULL", [$ids['secretaire']]) === 0, 'mission retirée ensuite');
 
-    // Phase 4 : fusion d'une fiche liée à un compte, reportée à un parcours dédié
+    // Recette du parcours complet (8/12) : la fiche ouverte par l'accueil rejoint le compte créé ensuite ; le compte suit la fiche conservée
     $P2 = $personne('Client', 'Deux', 'client2@recette.test');
     $db->prepare('UPDATE users SET person_id = ? WHERE id = ?')->execute([$P2, $ids['client2']]);
-    $cibleFusion = $personne('Client', 'DeuxDoublon', null);
+    $cibleFusion = $personne('Client', 'Deux', 'client2@recette.test');
     $nav['admin']->post('/gestion/doublons/', ['source' => $P2, 'target' => $cibleFusion, 'confirmed' => '1']);
-    $verifier('9B', 'Fusion d’une fiche liée à un compte client : refusée, rien de déplacé (phase 4)', $compter('SELECT COUNT(*) FROM people WHERE id = ? AND merged_into IS NULL', [$P2]) === 1
-        && $compter('SELECT person_id FROM users WHERE id = ?', [$ids['client2']]) === $P2, 'fiche #' . $P2);
+    $verifier('9B', 'Fusion d’une fiche liée à un compte client : le compte suit la fiche conservée', $compter('SELECT COUNT(*) FROM people WHERE id = ? AND merged_into = ?', [$P2, $cibleFusion]) === 1
+        && $compter('SELECT person_id FROM users WHERE id = ?', [$ids['client2']]) === $cibleFusion, 'fiche #' . $P2);
+
+    // Étape 33 : invitation du client depuis sa fiche ; le compte naît relié à la fiche, la comptabilité n'invite pas
+    $invite = $personne('Client', 'Invite', 'invite33@recette.test');
+    $refusInvite = $nav['comptable']->post('/gestion/personnes/' . $invite . '/inviter/', []);
+    $nav['admin']->post('/gestion/personnes/' . $invite . '/inviter/', []);
+    $nav['admin']->post('/gestion/personnes/' . $invite . '/inviter/', []);
+    $verifier('33', 'Invitation depuis la fiche : un seul compte client relié, lien d’activation, refus au comptable', $refusInvite['code'] === 403
+        && $compter("SELECT COUNT(*) FROM users WHERE person_id = ? AND role = 'client' AND email = 'invite33@recette.test'", [$invite]) === 1
+        && $compter('SELECT COUNT(*) FROM password_resets r JOIN users u ON u.id = r.user_id WHERE u.person_id = ? AND r.used_at IS NULL', [$invite]) === 1, 'fiche #' . $invite);
 
     // Phase 7 : numéro WhatsApp invalide, journal des messages
     $numeroFaux = $personne('Recette', 'NumeroFaux', null);
@@ -1614,8 +1623,8 @@ try {
         '/gestion/api/prospection/niveaux/' => ['admin', 'prospection', 'commerciale'],
         '/gestion/api/prospection/prospects/' => ['admin', 'prospection', 'commerciale'],
         '/gestion/prospects/importer/' => ['admin', 'prospection'],
-        '/gestion/accueil/' => ['admin', 'secretaire'],
-        '/gestion/accueil/liste/' => ['admin', 'secretaire'],
+        '/gestion/accueil/' => ['admin', 'secretaire', 'conseiller', 'orientation', 'traitement', 'comptable'],
+        '/gestion/accueil/liste/' => ['admin', 'secretaire', 'conseiller', 'orientation', 'traitement', 'comptable'],
         '/gestion/personnes/liste/' => ['admin', 'secretaire', 'conseiller', 'orientation', 'traitement', 'comptable'],
         '/gestion/messages/' => ['admin', 'secretaire'],
         '/gestion/finance/' => ['admin', 'comptable'],

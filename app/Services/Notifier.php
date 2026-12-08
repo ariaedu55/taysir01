@@ -67,6 +67,26 @@ final class Notifier
         ]);
     }
 
+    /** Invitation d'un client depuis sa fiche : son espace est déjà relié à ses dossiers (docs/suivi/README-etape-33-invitation-demarches.md). */
+    public static function clientInvitation(array $user, string $token, ?string $invitedBy): void
+    {
+        self::toClient('client-invitation', $user['email'], $user['first_name'] . ' ' . $user['last_name'], 'Votre espace client Taysir est prêt', [
+            'preheader' => 'Choisissez votre mot de passe pour suivre votre dossier en ligne.',
+            'heading' => 'Bienvenue, ' . $user['first_name'],
+            'paragraphs' => [
+                ($invitedBy ? $invitedBy . ', de Taysir Orientation Voyage, vous a ouvert' : 'Taysir Orientation Voyage vous a ouvert') . ' votre espace client.',
+                'Vous y suivez votre dossier, déposez vos pièces, voyez vos rendez-vous et vos reçus, et écrivez à votre conseiller.',
+                'Pour l’activer, choisissez votre mot de passe.',
+            ],
+            'details' => ['Identifiant' => $user['email']],
+            'button' => ['Choisir mon mot de passe', absolute_url('/reinitialiser-mot-de-passe/' . $token . '/')],
+            'after' => [
+                'Ce lien est valable 72 heures et ne fonctionne qu’une fois. Passé ce délai, utilisez « Mot de passe oublié » sur ' . absolute_url('/connexion/') . '.',
+                'Vous n’attendiez pas ce message ? Ignorez-le : aucun accès n’est ouvert sans votre mot de passe.',
+            ],
+        ]);
+    }
+
     /** Une demande est attribuée à un conseiller par un autre membre de l'équipe. */
     public static function requestAssigned(array $request, array $assignee, string $assignedBy): void
     {

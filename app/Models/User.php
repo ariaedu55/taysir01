@@ -89,6 +89,22 @@ final class User extends Model
         return static::find((int) static::db()->lastInsertId());
     }
 
+    /** Compte client ouvert par l'équipe depuis une fiche : relié à la fiche, sans mot de passe utilisable (lien d'invitation). */
+    public static function createClientForPerson(array $person, int $invitedBy): array
+    {
+        $profil = in_array($person['profile'] ?? null, ['eleve', 'etudiant', 'parent', 'particulier'], true) ? $person['profile'] : 'particulier';
+        static::query(
+            'INSERT INTO users (first_name, last_name, email, phone, profile, role, agency_id, invited_by, person_id, password_hash, consent_at)
+             VALUES (?, ?, ?, ?, ?, \'client\', ?, ?, ?, ?, NOW())',
+            [
+                $person['first_name'], $person['last_name'], self::normalizeEmail((string) $person['email']), $person['phone'] ?: null, $profil,
+                $person['agency_id'] ?? null, $invitedBy, (int) $person['id'], password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT),
+            ]
+        );
+
+        return static::find((int) static::db()->lastInsertId());
+    }
+
     public static function setRole(int $id, string $role): void
     {
         static::query('UPDATE users SET role = ? WHERE id = ?', [$role, $id]);

@@ -93,7 +93,16 @@ final class PersonneController extends EspaceController
             // N7 : jeton d'ouverture, enregistré dans la colonne UNIQUE du dossier créé
             $jeton = bin2hex(random_bytes(16));
         }
+        // Bouton « Inviter à créer son espace » : fiche avec e-mail, compte absent ou jamais utilisé
+        $invitation = null;
+        if (self::peutInviter($me) && filter_var((string) ($personne['email'] ?? ''), FILTER_VALIDATE_EMAIL)) {
+            $lecture = Database::connection()->prepare('SELECT last_login_at FROM users WHERE person_id = ? LIMIT 1');
+            $lecture->execute([(int) $personne['id']]);
+            $compte = $lecture->fetch();
+            $invitation = $compte === false ? 'inviter' : ($compte['last_login_at'] === null ? 'renvoyer' : null);
+        }
         $this->page(isset($_GET['fragment']) ? 'personne-modale' : 'personne', 'personnes', $personne['first_name'] . ' ' . $personne['last_name'], [
+            'invitation' => $invitation,
             'personne' => $personne,
             'dossiers' => Person::dossiers($me, (int) $personne['id']),
             'rendezVous' => $peutVoirRendezVous ? Person::rendezVous($me, (int) $personne['id']) : [],
@@ -135,6 +144,55 @@ final class PersonneController extends EspaceController
         redirect_to($retour);
     }
 
+    /**
+     * Inviter le client à créer son espace (docs/suivi/README-etape-33-invitation-demarches.md) : le compte est relié
+     * à la fiche, donc à ses dossiers et rendez-vous ; un lien de 72 heures lui fait choisir son mot de passe.
+     * Sans fusion manuelle par l'administrateur. Un compte jamais utilisé peut recevoir un nouveau lien.
+     */
+    public function inviter(string $id): void
+    {
+        $me = Auth::user();
+        $personne = ctype_digit($id) ? Person::findScoped($me, (int) $id) : null;
+        if ($personne === null) {
+            ctype_digit($id) && Person::find((int) $id) !== null ? $this->refuser('personne', $id, 'invitation hors périmètre') : $this->abort(404);
+        }
+        $retour = '/gestion/personnes/' . $personne['id'] . '/';
+        if (!self::peutInviter($me)) {
+            $this->refuser('personne', $id, 'invitation non permise');
+        }
+        $email = User::normalizeEmail((string) ($personne['email'] ?? ''));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            Session::flash('_notice', 'Ajoutez d’abord une adresse e-mail valide sur la fiche.');
+            $this->redirect($retour);
+        }
+        $compte = Database::connection()->prepare('SELECT * FROM users WHERE person_id = ? LIMIT 1');
+        $compte->execute([(int) $personne['id']]);
+        $compte = $compte->fetch() ?: null;
+        if ($compte !== null && $compte['last_login_at'] !== null) {
+            Session::flash('_notice', 'Ce client utilise déjà son espace. S’il a oublié son mot de passe, il clique sur « Mot de passe oublié ».');
+            $this->redirect($retour);
+        }
+        if ($compte === null) {
+            $autre = User::findByEmail($email);
+            if ($autre !== null) {
+                Session::flash('_notice', 'Un compte existe déjà avec cette adresse. L’administrateur peut relier les deux fiches dans « Fiches à rapprocher ».');
+                $this->redirect($retour);
+            }
+            $compte = User::createClientForPerson($personne + ['email' => $email], (int) $me['id']);
+        }
+        $jeton = \App\Models\PasswordReset::issue((int) $compte['id'], \App\Models\PasswordReset::INVITATION_MINUTES);
+        Notifier::clientInvitation($compte, $jeton, trim(($me['first_name'] ?? '') . ' ' . ($me['last_name'] ?? '')));
+        Audit::log('client_invite', 'personne', (string) $personne['id'], ['compte' => (int) $compte['id']]);
+        Session::flash('_success', 'Invitation envoyée à ' . $email . ' : le lien est valable 72 heures.');
+        $this->redirect($retour);
+    }
+
+    /** L'accueil et les postes qui suivent les dossiers invitent ; pas la comptabilité ni la prospection. */
+    public static function peutInviter(array $me): bool
+    {
+        return array_intersect(Access::postes($me), ['admin', 'secretaire', 'conseiller', 'orientation', 'traitement']) !== [];
+    }
+
     /** Ouvrir un dossier depuis la fiche (E7, N6, N7). */
     public function ouvrirDossier(string $id): void
     {
@@ -164,6 +222,9 @@ final class PersonneController extends EspaceController
             $this->back(['ouvrir' => $exception->getMessage()], '/gestion/personnes/' . $personne['id'] . '/#ouvrir');
         }
         Session::flash('_success', $nouveau ? 'Dossier ' . $dossier['reference'] . ' ouvert.' : 'Ce dossier était déjà ouvert : ' . $dossier['reference'] . '.');
+        if ($nouveau && $modele === 'auto' && empty($dossier['template_id'])) {
+            Session::flash('_notice', 'Aucune démarche publiée ne correspond à ce service et à ce pays : le dossier n’a ni étapes ni pièces. Demandez les pièces une à une.');
+        }
         redirect_to('/gestion/dossiers/' . $dossier['reference'] . '/');
     }
 

@@ -27,7 +27,8 @@ final class ReceptionController extends EspaceController
         $visites = Reception::visits($debut, $fin);
         $arrivees = array_filter(array_column($visites, 'appointment_id'));
         $rdv = array_values(array_filter(Appointment::calendar($me, $debut, $fin), static fn (array $a): bool => $a['status'] === 'confirme'));
-        $this->page('accueil-agence', 'accueil-agence', 'Visiteurs', [
+        $this->page('accueil-agence', 'visiteurs', 'Visiteurs', [
+            'peutAjouter' => \App\Services\Access::peut($me, 'accueil-agence'),
             'visits' => $visites,
             'rdv' => $rdv,
             'arrivees' => array_map('intval', $arrivees),
@@ -61,7 +62,7 @@ final class ReceptionController extends EspaceController
             redirect_to('/gestion/accueil/?periode=tout&fiche=' . (int) $visite['id']);
         }
         $zone = Appointment::zone(isset(Auth::user()['agency_id']) ? (int) Auth::user()['agency_id'] : null);
-        $this->page('accueil-visite', 'accueil-agence', 'Visite de ' . $visite['first_name'] . ' ' . $visite['last_name'], [
+        $this->page('accueil-visite', 'visiteurs', 'Visite de ' . $visite['first_name'] . ' ' . $visite['last_name'], [
             'v' => $visite,
             'proches' => $visite['person_id'] ? [] : Reception::suggestions($visite),
             'zone' => $zone,

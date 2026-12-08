@@ -28,7 +28,7 @@ $initiales = static fn (array $v): string => mb_strtoupper(mb_substr($v['first_n
 $joursFr = ['', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 ?>
 <div class="g-actions-page">
-    <button class="g-btn g-btn-primary" type="button" data-modal="modale-visite"><?= gestion_icone('plus', 16) ?> Ajouter un visiteur</button>
+    <?php if ($peutAjouter ?? true): ?><button class="g-btn g-btn-primary" type="button" data-modal="modale-visite"><?= gestion_icone('plus', 16) ?> Ajouter un visiteur</button><?php endif; ?>
     <a class="g-btn" href="<?= e(url('/gestion/rendez-vous/')) ?>"><?= gestion_icone('calendar', 16) ?> Agenda</a>
     <a class="g-btn" href="<?= e(url('/gestion/personnes/')) ?>"><?= gestion_icone('users', 16) ?> Liste des clients</a>
     <span class="g-espace"></span>
@@ -52,7 +52,7 @@ $joursFr = ['', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'di
                 <time><?= e($heure($a['starts_at_utc'])) ?></time>
                 <div><strong><?= e($a['first_name'] . ' ' . $a['last_name']) ?></strong><small><?= e(Appointment::MOTIVES[$a['motive']] ?? '') ?></small></div>
                 <?php if ($arrive): ?><?= g_badge('Arrivé', 'green') ?><?php else: ?>
-                    <form method="post" action="<?= e(url('/gestion/accueil/arrivee/' . $a['id'] . '/')) ?>"><?= csrf_field() ?><button class="g-btn g-btn-sm g-btn-success"><?= gestion_icone('check', 14) ?> Arrivé</button></form>
+                    <?php if ($peutAjouter ?? true): ?><form method="post" action="<?= e(url('/gestion/accueil/arrivee/' . $a['id'] . '/')) ?>"><?= csrf_field() ?><button class="g-btn g-btn-sm g-btn-success"><?= gestion_icone('check', 14) ?> Arrivé</button></form><?php endif; ?>
                 <?php endif; ?>
             </li>
         <?php endforeach; ?>
@@ -73,6 +73,7 @@ $joursFr = ['', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'di
 </section>
 </div>
 
+<?php if ($peutAjouter ?? true): ?>
 <?php partial('g-modal-debut', ['id' => 'modale-visite', 'titre' => 'Ajouter un visiteur', 'icone' => 'users', 'taille' => 'large',
     'intro' => 'La personne entre dans la file d’attente ; le conseiller choisi est prévenu.', 'ouvert' => isset($errors['visite']) || isset($_GET['ajouter'])]); ?>
 <form method="post" action="<?= e(url('/gestion/accueil/')) ?>" novalidate>
@@ -102,3 +103,4 @@ $joursFr = ['', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'di
     </div>
 </form>
 <?php partial('g-modal-fin'); ?>
+<?php endif; ?>

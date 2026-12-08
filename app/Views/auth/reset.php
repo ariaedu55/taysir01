@@ -15,6 +15,9 @@
             <?php if ($firstTime): ?>
                 <h1 id="nouveau-titre" data-reveal="up">Bienvenue <em>dans l’équipe</em></h1>
                 <p class="auth-lead" data-reveal="up">Choisissez votre mot de passe pour activer votre accès au back-office.</p>
+            <?php elseif (!empty($clientInvite)): ?>
+                <h1 id="nouveau-titre" data-reveal="up">Activez <em>votre espace</em></h1>
+                <p class="auth-lead" data-reveal="up">Choisissez votre mot de passe : votre dossier vous attend déjà.</p>
             <?php else: ?>
                 <h1 id="nouveau-titre" data-reveal="up">Nouveau <em>mot de passe</em></h1>
             <?php endif; ?>

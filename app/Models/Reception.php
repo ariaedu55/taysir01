@@ -206,10 +206,13 @@ final class Reception extends Model
             if (count($rows) !== 2 || self::compare($source, $target) === []) {
                 throw new DomainException('Le rapprochement n’est plus disponible.');
             }
-            if (static::query('SELECT id FROM users WHERE person_id IN (?, ?) LIMIT 1 FOR UPDATE', [$source, $target])->fetchColumn()
+            // Recette du parcours complet : une fiche créée par la prospection ou l'accueil doit pouvoir rejoindre le compte
+            // ouvert ensuite par la personne ; le compte suit la fiche conservée. Deux comptes restent un cas dédié.
+            $comptes = static::query('SELECT id FROM users WHERE person_id IN (?, ?) FOR UPDATE', [$source, $target])->fetchAll(\PDO::FETCH_COLUMN);
+            if (count($comptes) > 1
                 || static::query('SELECT r.id FROM service_requests r JOIN request_tutor_access a ON a.request_id = r.id
                     WHERE r.person_id IN (?, ?) AND a.revoked_at IS NULL LIMIT 1 FOR UPDATE', [$source, $target])->fetchColumn()) {
-                throw new DomainException('Une fiche avec compte ou accès tuteur actif nécessite un traitement dédié.');
+                throw new DomainException('Deux comptes, ou un accès tuteur actif : ces fiches nécessitent un traitement dédié.');
             }
             if ((int) static::query('SELECT COUNT(*) FROM prospects WHERE person_id IN (?, ?)', [$source, $target])->fetchColumn() > 1) {
                 throw new DomainException('Les deux fiches ont un suivi commercial. Leurs historiques nécessitent un rapprochement dédié.');
@@ -217,6 +220,7 @@ final class Reception extends Model
             foreach (['service_requests', 'appointments', 'notes', 'tasks', 'reception_visits', 'prospects'] as $table) {
                 static::query("UPDATE {$table} SET person_id = ? WHERE person_id = ?", [$target, $source]);
             }
+            static::query('UPDATE users SET person_id = ? WHERE person_id = ?', [$target, $source]);
             static::query('UPDATE people SET merged_into = ? WHERE merged_into = ?', [$target, $source]);
             static::query('UPDATE people SET merged_into = ?, to_reconcile = 0 WHERE id = ?', [$target, $source]);
             Audit::log('personnes_fusionnees', 'personne', (string) $target, ['ancienne_fiche' => $source], $actor);

@@ -23,7 +23,14 @@ final class WorkspaceAnswers
     private const REFERENCE = '/\b(?:TAY|RDV)-[A-Z0-9]{3,12}-[A-Z0-9]{1,12}\b/i';
 
     private const GUIDES = [
-        'dossiers' => ['affect|transmet|traiter|ouvrir un dossier', 'Dans **Dossiers**, ouvrez la fiche. La section **Affectations** indique le service responsable et propose les transmissions autorisées pour votre poste.'],
+        'dossiers' => ['affect|transmet|traiter|ouvrir un dossier|clotur|fermer|termin|statut|piece|valider|refuser', 'Dans **Demandes (dossiers)**, ouvrez le dossier :
+
+- **Pièces attendues** : demandez une pièce, puis **Valider** ou **Refuser** avec un motif que le client lira ;
+- **Traiter le dossier** : changez le statut (choisissez **Terminée** pour clôturer) et ajoutez une note, visible du client si vous cochez la case ;
+- **Affectation** : transmettez au poste suivant (conseiller, orientation, traitement).
+
+Les pièces déposées par les clients sont regroupées dans **Service traitement → Pièces à vérifier**.'],
+        'visiteurs' => ['visiteur|accueil|file d.attente|recevoir', 'Dans **Visiteurs → Liste des visiteurs**, ouvrez la visite : **Recevoir** quand l’entretien commence, **Terminer la visite** à la fin, puis rattachez-la à la bonne fiche client.'],
         'rendez-vous' => ['rendez[ -]?vous|agenda', 'Ouvrez **Rendez-vous** pour consulter votre agenda et le statut des demandes. La fiche d’un rendez-vous présente les options disponibles pour votre poste.'],
         'equipe' => ['equipe|collaborateur|inviter|mission|\brole', 'Dans **Équipe**, consultez les comptes, leurs postes et les missions qui complètent leurs droits. L’administrateur peut y inviter un membre.'],
         'prospects' => ['prospect|relanc|campagne', 'Dans **Prospection**, consultez les campagnes et filtrez vos prospects par état. Ouvrez une fiche pour lire son suivi et la date de relance.'],
@@ -66,7 +73,7 @@ final class WorkspaceAnswers
         if (str_contains($topic, 'notification')) {
             return 'Vous avez **' . Notifications::unreadCount((int) $actor['id']) . '** notification(s) non lue(s).';
         }
-        if ($staff && preg_match('/\b(comment|ou|peut|peux|puis|utiliser)\b/u', $topic)) {
+        if ($staff && preg_match('/\b(comment|ou|peut|peux|puis|utiliser|quel|quels|quelle|quelles|dois|faire)\b/u', $topic)) {
             foreach (self::GUIDES as $module => [$pattern, $guide]) {
                 if (preg_match('/' . $pattern . '/u', $topic)) {
                     return Access::peut($actor, $module) ? $guide : 'Ce module n’est pas accessible à votre poste.';
@@ -89,15 +96,22 @@ final class WorkspaceAnswers
             }
             $appointments = Appointment::forUser((int) $actor['id']);
             return self::counts('Mes rendez-vous', array_count_values(array_column($appointments, 'status')), Appointment::statusLabel(...))
-                . self::lines(array_map(static fn (array $row): string => $row['reference'] . ' · ' . Appointment::statusLabel($row['status']), array_slice($appointments, 0, 8)));
+                . self::lines(array_map(static fn (array $row): string => $row['reference'] . ' · ' . Appointment::statusLabel($row['status'])
+                    // Recette du parcours complet : la date (heure de Dakar) est la première chose que le client cherche
+                    . ($row['scheduled_at'] ? ' · le ' . (new \DateTimeImmutable($row['scheduled_at'], new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('Africa/Dakar'))->format('d/m/Y à H:i')
+                        : ($row['preferred_date'] ? ' · souhaité le ' . date('d/m/Y', strtotime($row['preferred_date'])) : '')), array_slice($appointments, 0, 8)));
         }
         if (!$staff) {
             if (preg_match('/deposer|televerser|document|piece/u', $topic) && !str_contains($topic, 'manqu')) {
                 return 'Dans **Mes demandes**, ouvrez le dossier concerné et choisissez la ligne de la pièce attendue. Utilisez le bouton de dépôt si votre compte y est autorisé. Vous pouvez me donner la référence du dossier pour vérifier son état.';
             }
-            if (preg_match('/dossier|demande|suivi|statut|piece/u', $topic)) {
+            if (preg_match('/dossier|demande|suivi|statut|piece|etape|manqu|paiement|payer|paye|solde|devis|facture|reste|montant|cout|prix|recu/u', $topic)) {
                 $counts = ServiceRequest::countsByStatus((int) $actor['id']);
                 $recent = ServiceRequest::dashboardForUser((int) $actor['id']);
+                // Recette du parcours complet : avec un seul dossier, la référence est inutile ; on répond sur ce dossier
+                if (array_sum($counts) === 1 && isset($recent[0]['reference'])) {
+                    return self::dossier($actor, (string) $recent[0]['reference'], $topic);
+                }
                 return self::counts('Mes dossiers', $counts, ServiceRequest::statusLabel(...))
                     . self::lines(array_map(static fn (array $row): string => $row['reference'] . ' · ' . ServiceRequest::statusLabel($row['status']), $recent));
             }
@@ -174,7 +188,7 @@ final class WorkspaceAnswers
         if ($row['destination']) {
             $lines[] = 'Destination · ' . $row['destination'];
         }
-        if (preg_match('/finance|solde|paiement|devis|facture/u', $topic)) {
+        if (preg_match('/finance|solde|paiement|payer|paye|reste|montant|cout|prix|devis|facture|recu/u', $topic)) {
             // Les reçus du portail sont réservés au titulaire.
             if ($staff ? Access::peut($actor, 'finance') : $permissions['owner']) {
                 $finance = CaseFinance::forRequest($id);
@@ -199,7 +213,8 @@ final class WorkspaceAnswers
             $read = Database::connection()->prepare("SELECT title, status, expires_on FROM request_requirements WHERE request_id = ? AND status <> 'non-demandee' ORDER BY id LIMIT 12");
             $read->execute([$id]);
             foreach ($read->fetchAll() as $piece) {
-                $lines[] = $piece['title'] . ' · ' . ($piece['expires_on'] && RequestRequirement::isExpired($piece) ? 'expirée' : str_replace('-', ' ', $piece['status']));
+                $lines[] = $piece['title'] . ' · ' . ($piece['expires_on'] && RequestRequirement::isExpired($piece) ? 'à renouveler'
+                    : match ($piece['status']) { 'deposee' => 'déposée, en cours de vérification', 'validee' => 'validée', 'refusee' => 'à corriger', default => 'à fournir' });
             }
         }
         if ($staff && array_intersect(Access::postes($actor), ['admin', 'conseiller', 'orientation', 'traitement', 'comptable'])) {

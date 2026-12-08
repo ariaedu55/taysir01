@@ -229,7 +229,10 @@ $auteurs = ['client' => 'Client'] + Access::POSTES;
             <section class="g-card is-rdv" aria-labelledby="pieces-attendues">
                 <div class="g-card-head"><h3 id="pieces-attendues"><span class="g-head-icon" aria-hidden="true"><?= gestion_icone('file', 18) ?></span>Pièces attendues</h3></div>
                 <?php if (isset($errors['requirement'])): ?><p class="g-field-error" role="alert"><?= e($errors['requirement']) ?></p><?php endif; ?>
-                <?php if ($requirements === []): ?><p class="g-empty">Aucune pièce demandée.</p><?php endif; ?>
+                <?php if ($requirements === [] && $modele === null && !in_array($request['status'], ['terminee', 'annulee'], true)): ?>
+                    <?php // Recette du parcours complet (B) : sans démarche publiée, le dossier n'a ni étapes ni pièces ; on le dit ?>
+                    <p class="g-flash is-ech" role="note"><?= gestion_icone('alert', 17) ?> <span><strong>Aucune démarche publiée pour ce service et ce pays.</strong> Demandez les pièces une à une ci-dessous<?= App\Services\Access::peut($me, 'modeles') ? ', ou publiez la démarche dans <a href="' . e(url('/gestion/modeles/')) . '">Paramètres → Modèles de procédure</a>' : ', et signalez-le à l’administrateur' ?>.</span></p>
+                <?php elseif ($requirements === []): ?><p class="g-empty">Aucune pièce demandée.</p><?php endif; ?>
                 <div class="g-grid">
                     <?php foreach ($requirements as $piece): ?>
                         <article class="g-requirement" id="piece-<?= (int) $piece['id'] ?>">

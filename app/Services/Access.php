@@ -63,6 +63,8 @@ final class Access
         'notifications-push' => ['admin'],
         'pop-ups' => ['admin'],
         'accueil-agence' => ['admin', 'secretaire'],
+        // Recette du parcours complet : les postes qui reçoivent un visiteur voient la liste et la prennent en charge
+        'visiteurs' => ['admin', 'secretaire', 'conseiller', 'orientation', 'traitement', 'comptable'],
         'doublons' => ['admin'],
         'finance' => ['admin', 'comptable'],
         // Phase 7 : modèles de messages de l'équipe (administrateur)
@@ -155,7 +157,7 @@ final class Access
             '' => 'gestion', 'dossiers' => 'dossiers', 'demandes' => 'dossiers', 'rendez-vous' => 'rendez-vous',
             'messages' => 'messages', 'e-mails' => 'e-mails', 'equipe' => 'equipe', 'journal' => 'journal',
             'personnes' => 'personnes', 'recherche' => 'gestion', 'modeles' => 'modeles',
-            'accueil' => 'accueil-agence', 'doublons' => 'doublons', 'finance' => 'finance', 'messages-modeles' => 'messages-modeles',
+            'accueil' => 'visiteurs', 'doublons' => 'doublons', 'finance' => 'finance', 'messages-modeles' => 'messages-modeles',
             'prospects' => 'prospects', 'pilotage' => 'pilotage', 'exports' => 'exports', 'conservation' => 'conservation',
             'assistant' => 'assistant', 'reglages-e-mail' => 'e-mails', 'notifications-push' => 'notifications-push', 'notifications' => 'gestion', 'pop-ups' => 'pop-ups', 'agenda' => 'rendez-vous', 'orientation' => 'service-orientation', 'traitement' => 'service-traitement', 'depenses' => 'finance', 'parametres' => 'parametres',
         ];
@@ -538,7 +540,7 @@ final class Access
             ]],
             ['Visiteurs', 'rdv', [
                 ['Ajouter un visiteur', 'plus', '/gestion/accueil/?ajouter=1', 'accueil-agence'],
-                ['Liste des visiteurs', 'users', '/gestion/accueil/', 'accueil-agence'],
+                ['Liste des visiteurs', 'users', '/gestion/accueil/', 'visiteurs'],
                 ['Tous les rendez-vous', 'clock', '/gestion/rendez-vous/', 'rendez-vous'],
                 ['Agenda', 'calendar', '/gestion/agenda/', 'rendez-vous'],
             ]],
