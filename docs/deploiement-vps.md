@@ -1,5 +1,15 @@
 # Déploiement sur VPS
 
+## Publication des mises à jour de gestion
+
+### Plan
+
+Comparer la branche locale à GitHub et au VPS. Vérifier les commits de gestion, lancer la recette sur une base fictive, sauvegarder la base du site, puis publier et contrôler la version en ligne.
+
+### Résultat
+
+Les commits `b77851f` et `fc3b421` ont été publiés sur `main` et déployés après vérification de la sauvegarde. La base était à jour et PHP-FPM est actif. La recette locale a réussi ses 318 contrôles. Les pages publiques testées répondent en HTTPS, les écrans de gestion modifiés redirigent les visiteurs non connectés et le fichier `.env` reste protégé. Les parcours authentifiés ont été vérifiés sur la base fictive.
+
 ## Mise à jour du 8 décembre 2026
 
 ### Plan
