@@ -28,6 +28,7 @@ $chevron = '<svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><path d=
                         </div>
                     </li>
                 <?php endforeach; ?>
+                <li><a class="nav-link" href="<?= e(url('/equipe/')) ?>"<?= parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === url('/equipe/') ? ' aria-current="page"' : '' ?>>Équipe</a></li>
             </ul>
         </nav>
 

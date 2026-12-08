@@ -45,6 +45,8 @@ use App\Models\University;
 /** @var App\Core\Router $router */
 
 $router->get('/', [HomeController::class, 'index']);
+$router->get('/equipe', [\App\Controllers\PublicTeamController::class, 'index']);
+$router->get('/equipe/photo/{id}', [\App\Controllers\PublicTeamController::class, 'photo']);
 
 // Destinations : chaque pays garde son adresse WordPress (/aller-au-canada/…).
 $router->get('/destination', [DestinationController::class, 'index']);
@@ -142,6 +144,8 @@ $router->get('/gestion/maquette/personnes', [GestionMaquette::class, 'personne']
 $router->get('/gestion/maquette/rendez-vous', [GestionMaquette::class, 'reservation']);
 // Assistant IA : réponse en flux (docs/assistant-ia.md)
 $router->post('/assistant', [AssistantController::class, 'message']);
+$router->post('/assistant/voix', [AssistantController::class, 'speech']);
+$router->post('/espace/assistant', [AssistantController::class, 'workspace'], ['auth']);
 $router->get('/faq', [AgencyController::class, 'faq']);
 $router->get('/nos-regles-et-valeurs', [AgencyController::class, 'rules']);
 $router->get('/terms-conditions', [AgencyController::class, 'privacy']);
@@ -232,6 +236,11 @@ $router->get('/gestion/orientation/rendez-vous', [GestionRendezVous::class, 'ori
 $router->get('/gestion/traitement', [GestionDossiers::class, 'traitement'], ['auth', 'acces:service-traitement']);
 $router->get('/gestion/traitement/pieces', [GestionDossiers::class, 'piecesAVerifier'], ['auth', 'acces:service-traitement']);
 $router->get('/gestion/parametres', [\App\Controllers\Gestion\ParametresController::class, 'index'], ['auth', 'acces:parametres']);
+$router->get('/gestion/parametres/horaires', [\App\Controllers\Gestion\VitrineController::class, 'hours'], ['auth', 'acces:parametres']);
+$router->post('/gestion/parametres/horaires', [\App\Controllers\Gestion\VitrineController::class, 'saveHours'], ['auth', 'acces:parametres']);
+$router->get('/gestion/parametres/equipe-vitrine', [\App\Controllers\Gestion\VitrineController::class, 'team'], ['auth', 'acces:parametres']);
+$router->post('/gestion/parametres/equipe-vitrine', [\App\Controllers\Gestion\VitrineController::class, 'saveMember'], ['auth', 'acces:parametres']);
+$router->get('/gestion/parametres/equipe-vitrine/photo/{id}', [\App\Controllers\Gestion\VitrineController::class, 'preview'], ['auth', 'acces:parametres']);
 $router->get('/gestion/agenda', [GestionRendezVous::class, 'agenda'], ['auth', 'acces:rendez-vous']);
 $router->get('/gestion/rendez-vous', [GestionRendezVous::class, 'index'], ['auth', 'acces:rendez-vous']);
 $router->post('/gestion/rendez-vous/disponibilites', [GestionRendezVous::class, 'saveAvailability'], ['auth', 'acces:rendez-vous']);

@@ -20,12 +20,6 @@ return [
         ['city' => 'Ziguinchor', 'label' => 'Agence de Casamance', 'address' => null, 'phone' => '+221 78 718 87 87', 'email' => 'contact.zig@taysir-orientation.com'],
         ['city' => 'Paris', 'label' => 'Relais en France', 'address' => null, 'phone' => null, 'email' => 'paris@taysir-orientation.com'],
     ],
-    // Horaires d'ouverture (repris de la page Contact WordPress). Le samedi après-midi, l'agence est fermée.
-    'hours' => [
-        ['Lundi au vendredi', '9 h – 18 h'],
-        ['Samedi', '9 h – 14 h'],
-        ['Dimanche', 'Fermé'],
-    ],
     // Services de l'agence, dans l'ordre du parcours : [titre, description, adresse].
     'services' => [
         ['Orientation', 'Faire le point sur votre profil et choisir la filière et le pays qui vous correspondent.', '/rendez_vous_orientation/'],
@@ -44,6 +38,7 @@ return [
     ],
     'agencyLinks' => [
         ['Qui sommes-nous ?', '/about-us/'],
+        ['Équipe', '/equipe/'],
         ['Contact', '/contact/'],
         ['Questions fréquentes', '/faq/'],
         ['Témoignages', '/temoignage/'],

@@ -31,7 +31,7 @@ final class Settings
 
     public static function validKey(string $key): bool
     {
-        return preg_match('/\A[\x21-\x7e]{8,512}\z/', $key) === 1;
+        return preg_match('/\Ask-or-v1-[A-Za-z0-9_-]{16,500}\z/', $key) === 1;
     }
 
     public static function save(?string $key): void
@@ -77,6 +77,6 @@ final class Settings
     {
         $recette = require BASE_PATH . '/config/recette.php';
 
-        return ($recette['storage'] ?? BASE_PATH . '/storage') . '/secrets/deepseek.json';
+        return ($recette['storage'] ?? BASE_PATH . '/storage') . '/secrets/openrouter.json';
     }
 }

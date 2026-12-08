@@ -58,8 +58,9 @@ return [
     ['Nous rencontrer', [
         [
             'Où se trouvent vos agences et quand sont-elles ouvertes ?',
-            'Le siège est à Dakar, au rond-point JVC, et une agence vous accueille à Ziguinchor. Les agences sont ouvertes du lundi au vendredi de 9 h à 18 h et le samedi de 9 h à 14 h.',
+            'Le siège est à Dakar, au rond-point JVC, et une agence vous accueille à Ziguinchor. Retrouvez ci-dessous les horaires affichés par Taysir.',
             ['Nous contacter', '/contact/'],
+            true,
         ],
         [
             'Peut-on échanger à distance ?',

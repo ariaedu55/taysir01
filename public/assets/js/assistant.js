@@ -14,9 +14,41 @@
     const welcome = root.querySelector('[data-assistant-welcome]');
     const form = root.querySelector('[data-assistant-form]');
     const input = root.querySelector('[data-assistant-input]');
-    const deep = root.querySelector('[data-assistant-deep]');
+    const voice = root.querySelector('[data-assistant-voice]');
+    const voiceStatus = root.querySelector('[data-assistant-voice-status]');
     const announce = root.querySelector('[data-assistant-announce]');
+    const language = root.querySelector('[data-assistant-language]');
+    const sound = root.querySelector('[data-assistant-sound]');
+    const workspace = root.hasAttribute('data-workspace');
+    let voiceEnabled = !workspace;
+    let cancelReplyVoice = null;
+    let stopPlayback = null;
+    const audioUrls = new Set();
+    try {
+        if (!workspace) {
+            const savedLanguage = sessionStorage.getItem('taysir-assistant-language');
+            if ([...language.options].some((option) => option.value === savedLanguage)) language.value = savedLanguage;
+            voiceEnabled = sessionStorage.getItem('taysir-assistant-voice') !== 'off';
+        }
+    } catch {
+        // Le sélecteur et la voix fonctionnent aussi sans le stockage de l’onglet.
+    }
+    sound?.setAttribute('aria-pressed', String(voiceEnabled));
+    language?.addEventListener('change', () => {
+        try { sessionStorage.setItem('taysir-assistant-language', language.value); } catch {}
+    });
+    sound?.addEventListener('click', () => {
+        voiceEnabled = !voiceEnabled;
+        sound.setAttribute('aria-pressed', String(voiceEnabled));
+        if (!voiceEnabled) {
+            cancelReplyVoice?.();
+            stopPlayback?.();
+        }
+        thread.querySelectorAll('.assistant-replay').forEach((button) => { button.disabled = !voiceEnabled; });
+        try { sessionStorage.setItem('taysir-assistant-voice', voiceEnabled ? 'on' : 'off'); } catch {}
+    });
     const endpoint = root.dataset.endpoint;
+    const speechEndpoint = root.dataset.speechEndpoint;
     const csrf = root.dataset.csrf;
     const STORE = 'taysir-assistant';
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -27,18 +59,12 @@
 
     /* ---------- Mise en forme Markdown sûre ---------- */
     const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-    const safeUrl = (url) => (/^(https?:\/\/|\/)/i.test(url) ? url : null);
+    const plainLinks = (text) => text
+        .replace(/\[([^\]]+)\]\((?:https?:\/\/|\/)[^)]*\)?/gi, '$1')
+        .replace(/(?:https?:\/\/|www\.)[^\s<>)]+/gi, '');
     const inline = (text) => {
-        let html = escapeHtml(text);
+        let html = escapeHtml(plainLinks(text));
         html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-        html = html.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (match, label, url) => {
-            const href = safeUrl(url.replace(/&amp;/g, '&'));
-            if (!href) {
-                return label;
-            }
-            const external = /^https?:\/\//i.test(href) && !href.startsWith(location.origin);
-            return `<a href="${escapeHtml(href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>`;
-        });
         html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
         html = html.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
         return html;
@@ -117,7 +143,7 @@
                 <ul class="assistant-steps" hidden></ul>
                 <p class="assistant-status"><span class="assistant-status-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Réflexion</span></p>
                 <div class="assistant-answer"></div>
-                <ul class="assistant-sources" hidden></ul>
+                <ul class="assistant-suggestions assistant-followups" hidden></ul>
             </div>`;
         thread.append(item);
         scrollDown(true);
@@ -126,31 +152,25 @@
             status: item.querySelector('.assistant-status'),
             statusText: item.querySelector('.assistant-status span:last-child'),
             answer: item.querySelector('.assistant-answer'),
-            sources: item.querySelector('.assistant-sources'),
+            suggestions: item.querySelector('.assistant-followups'),
         };
     };
 
-    const renderSources = (box, items) => {
-        if (!items?.length) {
-            return;
+    const renderSuggestions = (box, items) => {
+        if (!Array.isArray(items)) return;
+        for (const text of items.slice(0, 3)) {
+            if (typeof text !== 'string') continue;
+            const item = document.createElement('li');
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = plainLinks(text);
+            button.addEventListener('click', () => {
+                if (!controller) ask(button.textContent);
+            });
+            item.append(button);
+            box.append(item);
         }
-        box.innerHTML = items.map((source) => {
-            const href = safeUrl(source.url);
-            if (!href) {
-                return '';
-            }
-            const site = source.kind === 'site';
-            let host = '';
-            try {
-                host = new URL(href, location.origin).hostname.replace(/^www\./, '');
-            } catch {
-                host = href;
-            }
-            const label = site ? source.title : (source.title && source.title !== source.url ? source.title : host);
-            return `<li><a class="${site ? 'is-site' : 'is-web'}" href="${escapeHtml(href)}"${site ? '' : ' target="_blank" rel="noopener noreferrer"'} title="${escapeHtml(site ? source.title : host)}">`
-                + `<span class="assistant-source-badge" aria-hidden="true">${site ? 'T' : escapeHtml(host.charAt(0))}</span><span>${escapeHtml(label)}</span></a></li>`;
-        }).join('');
-        box.hidden = false;
+        box.hidden = !box.childElementCount;
     };
 
     /* ---------- Machine à écrire ---------- */
@@ -159,13 +179,17 @@
         let shown = 0;
         let ended = false;
         let frame = 0;
+        let audioClock = null;
         const caret = '<span class="assistant-caret" aria-hidden="true"></span>';
         const tick = () => {
             frame = 0;
             const remaining = received.length - shown;
-            if (remaining > 0) {
+            const targetLength = audioClock
+                ? Math.floor(received.length * Math.min(1, audioClock.currentTime / audioClock.duration || 0))
+                : received.length;
+            if (remaining > 0 && targetLength > shown) {
                 // Vitesse régulière (environ 60 caractères/s), accélérée si le flux prend de l'avance.
-                shown += reduceMotion.matches ? remaining : Math.max(1, Math.ceil(remaining / 45));
+                shown = audioClock ? targetLength : shown + (reduceMotion.matches ? remaining : Math.max(1, Math.ceil(remaining / 45)));
                 target.innerHTML = markdown(received.slice(0, shown)) + caret;
                 // Le curseur suit le dernier mot : il entre dans le dernier paragraphe, titre ou élément de liste.
                 const cursor = target.lastElementChild;
@@ -187,7 +211,11 @@
             push(text) {
                 received += text;
             },
+            followAudio(audio) {
+                audioClock = audio;
+            },
             end() {
+                audioClock = null;
                 ended = true;
             },
             stop() {
@@ -208,6 +236,7 @@
     };
 
     const save = () => {
+        if (workspace) return;
         try {
             sessionStorage.setItem(STORE, JSON.stringify(conversation.slice(-30)));
         } catch {
@@ -215,13 +244,72 @@
         }
     };
 
+    const playSpeech = (audio, onStop) => {
+        stopPlayback?.();
+        const stop = () => {
+            if (stopPlayback !== stop) return;
+            stopPlayback = null;
+            audio.pause();
+            audio.removeEventListener('ended', stop);
+            audio.removeEventListener('error', stop);
+            onStop();
+        };
+        stopPlayback = stop;
+        audio.addEventListener('ended', stop);
+        audio.addEventListener('error', stop);
+        audio.play().catch(stop);
+        return stop;
+    };
+
+    const attachReplay = (target, blob) => {
+        const source = URL.createObjectURL(blob);
+        audioUrls.add(source);
+        const audio = new Audio(source);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'assistant-replay';
+        button.textContent = 'Réécouter';
+        button.disabled = !voiceEnabled;
+        target.after(button);
+        let stopReplay = null;
+        button.addEventListener('click', () => {
+            if (stopReplay) {
+                stopReplay();
+                return;
+            }
+            if (!voiceEnabled || controller) return;
+            audio.currentTime = 0;
+            button.textContent = 'Arrêter la lecture';
+            stopReplay = playSpeech(audio, () => {
+                stopReplay = null;
+                button.textContent = 'Réécouter';
+            });
+        });
+        return audio;
+    };
+
     const ask = async (question) => {
-        const history = conversation.filter((turn) => turn.content).map(({ role, content }) => ({ role, content }));
+        const replyLanguage = language?.value || 'fr';
+        const wantsVoice = voiceEnabled;
+        stopPlayback?.();
+        const history = conversation.filter((turn) => turn.content).map(({ role, content, suggestions }) => ({
+            role,
+            content: role === 'assistant' && suggestions?.length
+                ? content + '\nRelances proposées :\n' + suggestions.join('\n')
+                : content,
+        }));
+        thread.querySelectorAll('.assistant-followups').forEach((box) => { box.hidden = true; });
         addUser(question);
         conversation.push({ role: 'user', content: question });
         save();
         const view = addBot();
-        let sources = [];
+        view.answer.lang = replyLanguage;
+        view.answer.dir = replyLanguage === 'ar' ? 'rtl' : 'auto';
+        view.suggestions.lang = replyLanguage;
+        view.suggestions.dir = view.answer.dir;
+        let pendingText = '';
+        let voiceTicket = null;
+        let suggestions = [];
         let errorText = '';
         let finished = false;
         setBusy(true);
@@ -229,11 +317,59 @@
 
         const done = new Promise((resolve) => {
             const writer = typewriter(view.answer, (text) => resolve(text));
-            const finish = () => {
-                if (!finished) {
-                    finished = true;
-                    writer.end();
+            const request = controller;
+            const voiceRequest = new AbortController();
+            let holdForVoice = wantsVoice;
+            let stopResponsePlayback = null;
+            cancelReplyVoice = () => {
+                holdForVoice = false;
+                voiceRequest.abort();
+                stopResponsePlayback?.();
+                if (pendingText) {
+                    writer.push(pendingText);
+                    pendingText = '';
                 }
+            };
+
+            const finish = async () => {
+                if (finished) return;
+                finished = true;
+                if (holdForVoice && voiceEnabled && pendingText && voiceTicket && !panel.hidden && !errorText) {
+                    view.statusText.textContent = 'Préparation de la voix d’Alia';
+                    try {
+                        const body = new FormData();
+                        body.append('_csrf', csrf);
+                        body.append('ticket', voiceTicket);
+                        body.append('answer', pendingText);
+                        const response = await fetch(speechEndpoint, {
+                            method: 'POST', body, credentials: 'same-origin', signal: voiceRequest.signal,
+                        });
+                        if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/wav')) {
+                            throw new Error('Synthèse indisponible');
+                        }
+                        const blob = await response.blob();
+                        if (holdForVoice && !request.signal.aborted) {
+                            const audio = attachReplay(view.answer, blob);
+                            view.status.hidden = true;
+                            if (!reduceMotion.matches) writer.followAudio(audio);
+                            writer.push(pendingText);
+                            pendingText = '';
+                            stopResponsePlayback = playSpeech(audio, () => writer.end());
+                            return;
+                        }
+                    } catch {
+                        if (!voiceRequest.signal.aborted) {
+                            const note = document.createElement('p');
+                            note.className = 'assistant-audio-note';
+                            note.textContent = 'La voix est indisponible pour cette réponse.';
+                            view.answer.after(note);
+                        }
+                    }
+                }
+                view.status.hidden = true;
+                writer.push(pendingText);
+                pendingText = '';
+                writer.end();
             };
 
             const handle = (event) => {
@@ -248,6 +384,10 @@
                     view.statusText.textContent = event.text;
                     view.status.hidden = false;
                 } else if (event.type === 'delta') {
+                    if (holdForVoice) {
+                        pendingText += event.text;
+                        return;
+                    }
                     if (!view.status.hidden) {
                         if (view.status.dataset.kind && view.status.dataset.kind !== 'platform') {
                             const step = document.createElement('li');
@@ -258,8 +398,10 @@
                         view.status.hidden = true;
                     }
                     writer.push(event.text);
-                } else if (event.type === 'sources') {
-                    sources = event.items || [];
+                } else if (event.type === 'voice_ticket') {
+                    voiceTicket = event.ticket;
+                } else if (event.type === 'suggestions') {
+                    suggestions = event.items || [];
                 } else if (event.type === 'error') {
                     errorText = event.text;
                 } else if (event.type === 'done') {
@@ -273,7 +415,8 @@
                     body.append('_csrf', csrf);
                     body.append('question', question);
                     body.append('history', JSON.stringify(history));
-                    body.append('deep', deep.checked ? '1' : '0');
+                    body.append('language', replyLanguage);
+                    body.append('voice', wantsVoice ? '1' : '0');
                     const response = await fetch(endpoint, { method: 'POST', body, credentials: 'same-origin', signal: controller.signal, headers: { Accept: 'text/event-stream' } });
                     if (!response.ok || !(response.headers.get('content-type') || '').includes('text/event-stream')) {
                         errorText = response.status === 419 || response.status === 403
@@ -314,13 +457,16 @@
                 finish();
             })();
 
-            controller.signal.addEventListener('abort', () => {
+            request.signal.addEventListener('abort', () => {
                 finished = true;
+                voiceRequest.abort();
+                stopResponsePlayback?.();
                 resolve(writer.stop());
             }, { once: true });
         });
 
         const text = await done;
+        cancelReplyVoice = null;
         view.status.hidden = true;
         if (!text && errorText) {
             view.answer.classList.add('is-error');
@@ -328,18 +474,24 @@
         } else if (!text && controller?.signal.aborted) {
             view.answer.innerHTML = '<p><em>Réponse interrompue.</em></p>';
         }
-        renderSources(view.sources, sources);
-        conversation.push({ role: 'assistant', content: text, sources, error: text ? '' : errorText });
+        if (!view.answer.isConnected) {
+            controller = null;
+            setBusy(false);
+            return;
+        }
+        renderSuggestions(view.suggestions, suggestions);
+        conversation.push({ role: 'assistant', content: plainLinks(text), suggestions, language: replyLanguage, error: text ? '' : errorText });
         save();
-        announce.textContent = (text || errorText).replace(/[#*`[\]()]/g, '').slice(0, 600);
+        announce.textContent = plainLinks(text || errorText).replace(/[#*`[\]()]/g, '').slice(0, 600);
         controller = null;
         setBusy(false);
         scrollDown();
-        input.focus();
+        if (!panel.hidden) input.focus();
     };
 
     /* ---------- Restauration de la conversation de l'onglet ---------- */
     const restore = () => {
+        if (workspace) return;
         try {
             conversation = JSON.parse(sessionStorage.getItem(STORE) || '[]');
         } catch {
@@ -348,15 +500,19 @@
         if (!Array.isArray(conversation)) {
             conversation = [];
         }
-        for (const turn of conversation) {
+        for (const [index, turn] of conversation.entries()) {
             if (turn.role === 'user') {
                 addUser(turn.content);
             } else {
                 const view = addBot();
                 view.status.hidden = true;
+                view.answer.lang = turn.language || 'fr';
+                view.answer.dir = turn.language === 'ar' ? 'rtl' : 'auto';
+                view.suggestions.lang = turn.language || 'fr';
+                view.suggestions.dir = view.answer.dir;
                 view.answer.innerHTML = markdown(turn.content || turn.error || '');
                 view.answer.classList.toggle('is-error', !turn.content);
-                renderSources(view.sources, turn.sources);
+                if (index === conversation.length - 1) renderSuggestions(view.suggestions, turn.suggestions);
             }
         }
     };
@@ -375,6 +531,9 @@
         setTimeout(() => input.focus(), 50);
     };
     const close = () => {
+        recognition?.abort();
+        cancelReplyVoice?.();
+        stopPlayback?.();
         panel.hidden = true;
         root.classList.remove('is-open');
         launcher.setAttribute('aria-expanded', 'false');
@@ -388,14 +547,27 @@
             close();
         }
     });
-    root.querySelector('[data-assistant-reset]').addEventListener('click', () => {
+    const reset = () => {
         controller?.abort();
+        stopPlayback?.();
+        audioUrls.forEach((url) => URL.revokeObjectURL(url));
+        audioUrls.clear();
         conversation = [];
         save();
         thread.querySelectorAll('.assistant-msg').forEach((item) => item.remove());
         welcome.hidden = false;
+    };
+    root.querySelector('[data-assistant-reset]').addEventListener('click', () => {
+        reset();
         input.focus();
     });
+    if (workspace) {
+        window.addEventListener('pagehide', () => {
+            reset();
+            input.value = '';
+            announce.textContent = '';
+        });
+    }
     root.querySelectorAll('[data-assistant-suggestion]').forEach((button) => {
         button.addEventListener('click', () => {
             if (!controller) {
@@ -408,6 +580,54 @@
         input.style.height = 'auto';
         input.style.height = `${Math.min(input.scrollHeight, 144)}px`;
     };
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = voice && SpeechRecognition ? new SpeechRecognition() : null;
+    const showVoiceStatus = (message) => {
+        voiceStatus.textContent = message;
+        voiceStatus.hidden = message === '';
+    };
+    let listening = false;
+    if (voice && !recognition) {
+        voice.disabled = true;
+        voice.title = 'Dictée indisponible dans ce navigateur';
+    } else if (recognition && voice) {
+        recognition.lang = navigator.language || 'fr-SN';
+        recognition.onstart = () => {
+            listening = true;
+            voice.setAttribute('aria-pressed', 'true');
+            showVoiceStatus('Écoute en cours…');
+        };
+        recognition.onresult = (event) => {
+            const transcript = Array.from(event.results, (result) => result[0].transcript).join(' ').trim();
+            input.value = [input.value.trim(), transcript].filter(Boolean).join(' ').slice(0, input.maxLength);
+            autosize();
+            showVoiceStatus('Vérifiez la transcription avant de l’envoyer.');
+            input.focus();
+        };
+        recognition.onerror = (event) => {
+            if (event.error !== 'aborted') {
+                showVoiceStatus(event.error === 'not-allowed'
+                    ? 'Autorisez le microphone dans votre navigateur pour dicter.'
+                    : 'La dictée a échoué. Réessayez ou écrivez votre question.');
+            }
+        };
+        recognition.onend = () => {
+            listening = false;
+            voice.setAttribute('aria-pressed', 'false');
+            if (voiceStatus.textContent === 'Écoute en cours…') showVoiceStatus('');
+        };
+        voice.addEventListener('click', () => {
+            if (listening) {
+                recognition.stop();
+                return;
+            }
+            try {
+                recognition.start();
+            } catch {
+                showVoiceStatus('La dictée est déjà en cours ou indisponible.');
+            }
+        });
+    }
     input.addEventListener('input', autosize);
     input.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
@@ -425,6 +645,8 @@
         if (!question) {
             return;
         }
+        recognition?.abort();
+        showVoiceStatus('');
         input.value = '';
         autosize();
         ask(question);

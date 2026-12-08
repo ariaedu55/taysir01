@@ -39,6 +39,8 @@ $flashes = array_filter(['ok' => Session::get('_success'), 'info' => Session::ge
     <script src="<?= e(asset('js/telephone.js')) ?>" defer></script>
     <script src="<?= e(asset('js/liste-dynamique.js')) ?>" defer></script>
     <?php foreach ($scripts ?? [] as $script): ?><script src="<?= e(asset($script)) ?>" defer></script><?php endforeach; ?>
+    <link rel="stylesheet" href="<?= e(asset('css/assistant.css')) ?>">
+    <script src="<?= e(asset('js/assistant.js')) ?>" defer></script>
 </head>
 <body class="g-body">
 <a class="skip" href="#g-contenu">Aller au contenu</a>
@@ -143,5 +145,6 @@ $flashes = array_filter(['ok' => Session::get('_success'), 'info' => Session::ge
 <?php endif; ?>
 <div class="g-toasts" aria-live="polite" data-g-toasts></div>
     <?php partial('pop-ups'); ?>
+    <?php partial('assistant', ['workspaceActor' => \App\Core\Auth::user()]); ?>
 </body>
 </html>

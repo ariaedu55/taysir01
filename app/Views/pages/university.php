@@ -66,7 +66,7 @@ $linkIcons = [
                 </div>
             <?php endif; ?>
             <div class="country-help">
-                <p><strong>Une question sur l’admission ?</strong> Un conseiller vous répond du lundi au samedi.</p>
+                <p><strong>Une question sur l’admission ?</strong> L’équipe Taysir peut vous renseigner.</p>
                 <div class="institution-help-links">
                     <a class="button primary" href="<?= e(url('/demande-dadmission/')) ?>">Préparer mon admission</a>
                     <a href="<?= e($whatsapp) ?>">Écrire sur WhatsApp</a>

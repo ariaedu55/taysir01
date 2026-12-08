@@ -1,5 +1,11 @@
 # Déploiement sur VPS
 
+## Mise à jour du 8 décembre 2026
+
+### Plan
+
+Vérifier le dépôt et les fichiers exclus, publier le code sur `main`, sauvegarder la base avant migration et mettre à jour le VPS. Vérifier la configuration OpenRouter et les parcours publics après déploiement.
+
 ## Plan
 
 Initialiser le dépôt Git sur `main` et vérifier la destination GitHub. Inclure le code, les médias statiques, les migrations et une copie des articles publics qui permet d’installer le site sur une base neuve. Garder les fichiers locaux de configuration, les exports WordPress bruts et les données d’exploitation hors du dépôt. Documenter l’installation, la mise à jour et la sauvegarde du VPS, puis vérifier une installation propre avant l’envoi.

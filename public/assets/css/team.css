@@ -1,0 +1,34 @@
+/* Équipe publique */
+.team-intro { padding: clamp(8.5rem, 15vw, 13rem) 0 clamp(3rem, 6vw, 5rem); background: #f6f4ef; text-align: center; }
+.team-intro h1, .team-home h2 { font-size: clamp(2.7rem, 5.8vw, 5.3rem); line-height: 1.05; font-weight: 400; text-wrap: balance; }
+.team-intro p { max-width: 40rem; margin: 1.5rem auto 0; color: #454039; text-wrap: pretty; }
+.team-directory { padding-block: clamp(3rem, 7vw, 7rem); }
+.team-home { padding-block: clamp(3.5rem, 8vw, 8rem); background: #f6f4ef; }
+.team-home-layout { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.4fr); gap: clamp(2rem, 6vw, 6rem); align-items: center; }
+.team-home-copy p { margin: 1.2rem 0 1.8rem; max-width: 30ch; color: #454039; }
+.team-roster { list-style: none; padding: 0; margin: 0; display: grid; gap: clamp(2.3rem, 5vw, 4.5rem); }
+.team-profile { min-width: 0; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(1.25rem, 5vw, 5rem); align-items: center; padding-block-end: clamp(2rem, 4vw, 4rem); border-bottom: 1px solid #dfdbd2; }
+.team-profile:nth-child(even) .team-portrait { order: 2; }
+.team-directory .team-profile:nth-child(even) { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
+.team-portrait { inline-size: 100%; height: auto; aspect-ratio: 1; object-fit: cover; object-position: center 38%; border-radius: 46% 46% .8rem .8rem; background: #e9e4d9; }
+.team-portrait-fallback { display: grid; place-items: center; color: #453b31; font-family: var(--font-display, Georgia), serif; font-size: clamp(2rem, 8vw, 6rem); }
+.team-profile-copy { min-width: 0; overflow-wrap: anywhere; }
+.team-profile h3 { font-family: var(--font-display, Georgia), serif; font-weight: 400; font-size: clamp(1.7rem, 3.5vw, 3.15rem); line-height: 1.12; }
+.team-role { margin-top: .45rem; color: #453b31; font-weight: 650; }
+.team-bio { max-width: 58ch; margin-block: 1.25rem 1.5rem; white-space: pre-line; }
+.team-profile h4 { font: 650 1rem var(--font-body, sans-serif); margin-bottom: .5rem; }
+.team-missions { list-style: disc; padding-inline-start: 1.3rem; display: grid; gap: .35rem; }
+.team-roster-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.85rem, 2vw, 1.9rem); align-items: start; }
+.team-roster-compact .team-profile { display: block; padding-bottom: 1rem; }
+.team-roster-compact .team-profile:nth-child(even) { margin-top: clamp(1rem, 5vw, 4.2rem); }
+.team-roster-compact .team-profile h3 { font-size: clamp(1.2rem, 2.6vw, 2.35rem); }
+.team-roster-compact .team-profile-copy { padding-top: .85rem; }
+.team-roster-compact .team-role { font-size: .9rem; }
+@media (max-width: 53rem) {
+    .team-home-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 37rem) {
+    .team-directory .team-profile:nth-child(n) { grid-template-columns: 1fr; }
+    .team-directory .team-profile:nth-child(even) .team-portrait { order: 0; }
+    .team-directory .team-portrait { max-width: 28rem; }
+}

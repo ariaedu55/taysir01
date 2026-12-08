@@ -36,7 +36,7 @@ final class AssistantSettingsController extends EspaceController
             $submitted = $_POST['api_key'] ?? null;
             $key = is_string($submitted) ? trim($submitted) : '';
             if (!Settings::validKey($key)) {
-                Session::flash('_assistant_error', 'Saisissez une clé DeepSeek valide, sans espace ni saut de ligne.');
+                Session::flash('_assistant_error', 'Saisissez une clé OpenRouter valide, sans espace ni saut de ligne.');
                 redirect_to(self::PATH);
             }
         }
@@ -49,7 +49,7 @@ final class AssistantSettingsController extends EspaceController
         }
 
         Audit::log('assistant_parametres', 'assistant', 'deepseek', ['action' => $key === null ? 'desactivation' : 'enregistrement']);
-        Session::flash('_success', $key === null ? 'Assistant désactivé.' : 'Clé DeepSeek enregistrée.');
+        Session::flash('_success', $key === null ? 'Assistant désactivé.' : 'Clé OpenRouter enregistrée.');
         redirect_to(self::PATH);
     }
 }

@@ -6,14 +6,8 @@ namespace App\Services\Assistant;
 
 use RuntimeException;
 
-/**
- * Appel en flux à l'API DeepSeek (format OpenAI), docs/assistant-ia.md.
- *
- * La recherche en ligne est faite par DeepSeek lui-même (outils serveur deepseek_web_search et deepseek_read_url) :
- * le modèle décide d'aller sur internet ; en mode réflexion, la recherche devient approfondie.
- * Le flux est analysé au fil de l'eau et transmis par rappels : texte, statut (recherche, réflexion), sources.
- */
-final class DeepSeekClient
+/** Transport SSE pour les réponses et citations OpenRouter. */
+final class OpenRouterClient
 {
     public function __construct(
         private readonly string $apiKey,
@@ -30,7 +24,7 @@ final class DeepSeekClient
      * @param callable(array{title: string, url: string}): void $onSource source web citée
      * @return array{usage: ?array, finish: ?string}
      */
-    public function stream(array $messages, bool $deep, int $maxTokens, callable $onText, callable $onStatus, callable $onSource): array
+    public function stream(array $messages, bool $deep, int $maxTokens, callable $onText, callable $onStatus, callable $onSource, bool $allowSearch = true): array
     {
         $body = [
             'model' => $this->model,
@@ -38,13 +32,14 @@ final class DeepSeekClient
             'stream' => true,
             'stream_options' => ['include_usage' => true],
             'max_tokens' => $maxTokens,
-            'tools' => [['type' => 'deepseek_web_search'], ['type' => 'deepseek_read_url']],
-            'thinking' => $deep ? ['type' => 'enabled'] : ['type' => 'disabled'],
+            'reasoning' => ['effort' => $deep ? 'high' : 'low'],
         ];
-        if ($deep) {
-            $body['reasoning_effort'] = 'high';
+        if ($allowSearch) {
+            $body['tools'] = [
+                ['type' => 'openrouter:web_search', 'parameters' => ['max_results' => $deep ? 5 : 3]],
+            ];
         } else {
-            $body['temperature'] = 0.4;
+            $body['reasoning'] = ['enabled' => false];
         }
 
         $buffer = '';
@@ -52,13 +47,13 @@ final class DeepSeekClient
         $finish = null;
         $errorBody = '';
         $thinkingSignalled = false;
-        $seenTools = [];
+        $seenTools = false;
         $streamError = null;
         $receivedText = false;
 
         $handle = function (array $chunk) use (&$usage, &$finish, &$thinkingSignalled, &$seenTools, &$streamError, &$receivedText, $onText, $onStatus, $onSource): void {
             if (isset($chunk['error'])) {
-                $streamError = 'DeepSeek a interrompu la génération.';
+                $streamError = 'OpenRouter a interrompu la génération.';
             }
             if (!empty($chunk['usage'])) {
                 $usage = $chunk['usage'];
@@ -69,36 +64,18 @@ final class DeepSeekClient
             }
             $finish = $choice['finish_reason'] ?? $finish;
             $delta = $choice['delta'] ?? [];
-            if (($delta['reasoning_content'] ?? '') !== '' && !$thinkingSignalled) {
+            if (!empty($delta['reasoning'] ?? $delta['reasoning_content'] ?? $delta['reasoning_details'] ?? null) && !$thinkingSignalled) {
                 $thinkingSignalled = true;
                 $onStatus('thinking', '');
             }
-            // Recherches et lectures de pages faites par DeepSeek (outils serveur)
-            $calls = $delta['tool_calls'] ?? [];
-            foreach ($delta['server_tool_calls'] ?? [] as $step) {
-                $calls = array_merge($calls, $step['calls'] ?? []);
-            }
-            $event = $choice['server_tool_event'] ?? [];
-            if (isset($event['call'])) {
-                $calls[] = $event['call'];
-            }
-            foreach ($calls as $call) {
-                $name = $call['type'] ?? ($call['function']['name'] ?? $call['name'] ?? '');
-                $args = $call['action'] ?? $call['function']['arguments'] ?? $call['arguments'] ?? $call['input'] ?? null;
-                $args = is_string($args) ? (json_decode($args, true) ?? []) : (array) $args;
-                $detail = (string) ($args['query'] ?? $args['url'] ?? $args['q'] ?? implode(' ; ', $args['queries'] ?? []));
-                $action = $args['type'] ?? '';
-                $isRead = in_array($action, ['open_page', 'find_in_page', 'read_link'], true) || str_contains($name, 'read');
-                $signature = $name . '|' . $detail;
-                if (isset($seenTools[$signature]) || ($detail === '' && isset($seenTools[$name . '|']))) {
-                    continue;
-                }
-                $seenTools[$signature] = true;
-                $onStatus($isRead ? 'read' : 'search', $detail);
-            }
+            // Les citations signalent une recherche effectivement utilisée.
             foreach (array_merge($delta['annotations'] ?? [], $choice['message']['annotations'] ?? []) as $annotation) {
                 $citation = $annotation['url_citation'] ?? $annotation;
-                if (!empty($citation['url'])) {
+                if (!empty($citation['url']) && preg_match('~^https?://~i', $citation['url'])) {
+                    if (!$seenTools) {
+                        $seenTools = true;
+                        $onStatus('search', '');
+                    }
                     $onSource(['title' => (string) ($citation['title'] ?? $citation['url']), 'url' => (string) $citation['url']]);
                 }
             }
@@ -160,13 +137,13 @@ final class DeepSeekClient
         }
         if ($status >= 400) {
             $message = json_decode($errorBody, true)['error']['message'] ?? 'erreur inconnue';
-            throw new RuntimeException('DeepSeek HTTP ' . $status . ' : ' . $message, $status);
+            throw new RuntimeException('OpenRouter HTTP ' . $status . ' : ' . $message, $status);
         }
         if ($ok === false) {
-            throw new RuntimeException('DeepSeek injoignable : ' . $curlError, 0);
+            throw new RuntimeException('OpenRouter injoignable : ' . $curlError, 0);
         }
         if ($streamError !== null || !$receivedText || $finish === null) {
-            throw new RuntimeException($streamError ?? 'Réponse DeepSeek vide ou interrompue.');
+            throw new RuntimeException($streamError ?? 'Réponse OpenRouter vide ou interrompue.');
         }
         if ($finish === 'length') {
             $onText("\n\nLa réponse a atteint sa limite de longueur. Vous pouvez demander de préciser une étape.");

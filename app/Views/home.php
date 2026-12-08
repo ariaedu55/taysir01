@@ -336,6 +336,19 @@ $partnerRows = array_chunk($content['partners'], (int) ceil(count($content['part
     </section>
 
     <!-- Appel final -->
+    <section class="team-home" id="equipe" aria-labelledby="team-home-title">
+        <div class="wrap team-home-layout">
+            <div class="team-home-copy">
+                <h2 id="team-home-title">À vos côtés, <em>l’équipe Taysir</em></h2>
+                <p>Des personnes à votre écoute pour choisir une voie, préparer vos démarches et avancer vers votre destination.</p>
+                <a class="button primary" href="<?= e(url('/equipe/')) ?>">Rencontrer l’équipe</a>
+            </div>
+            <?php if ($teamMembers): ?>
+                <?php partial('public-team-members', ['members' => $teamMembers, 'compact' => true]); ?>
+            <?php endif; ?>
+        </div>
+    </section>
+
     <section class="finale" aria-labelledby="finale-titre">
         <div class="finale-orbits" aria-hidden="true">
             <span class="orbit orbit-1"><i></i></span>
@@ -353,7 +366,7 @@ $partnerRows = array_chunk($content['partners'], (int) ceil(count($content['part
             <div class="finale-cards" data-stagger>
                 <article class="glass" data-glow data-reveal="up">
                     <h3>L’équipe est à votre écoute</h3>
-                    <p>Du lundi au vendredi de 9 h à 18 h, le samedi de 9 h à 14 h.</p>
+                    <?php partial('opening-hours'); ?>
                     <a href="tel:<?= e(str_replace(' ', '', $contact['phone'])) ?>"><?= e($contact['phone']) ?></a>
                 </article>
                 <article class="glass" data-glow data-reveal="up">

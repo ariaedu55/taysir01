@@ -62,6 +62,8 @@ final class Audit
         'export_personne' => 'Export des données d’une personne',
         'anonymisation' => 'Fiche anonymisée',
         'assistant_parametres' => 'Configuration de l’assistant modifiée',
+        'vitrine_horaires' => 'Horaires de la vitrine modifiés',
+        'vitrine_equipe' => 'Profil de l’équipe publique enregistré',
         'reglages_email' => 'Réglages e-mail (SMTP) modifiés ou testés',
         'pop_up' => 'Pop-up d’accueil modifié',
         'reglages_push' => 'Réglages des notifications push modifiés ou testés',

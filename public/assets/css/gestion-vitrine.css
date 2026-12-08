@@ -1,0 +1,19 @@
+/* Édition du contenu public */
+.vitrine-settings { max-width: 54rem; }
+.vitrine-hours-row { display: grid; grid-template-columns: minmax(6rem, .65fr) repeat(2, minmax(0, 1fr)); gap: .7rem; align-items: center; border: 1px solid var(--g-hair); border-radius: .75rem; margin-block: .85rem; padding: .65rem .9rem .9rem; min-inline-size: 0; }
+.vitrine-hours-row legend { padding-inline: .3rem; font-weight: 650; }
+.vitrine-hours-row label:has(input[type="time"]), .vitrine-member-form label:not(:has(input[type="checkbox"])) { display: grid; gap: .25rem; min-width: 0; }
+.vitrine-hours-row input[type="time"], .vitrine-member-form input:not([type="checkbox"]), .vitrine-member-form textarea { width: 100%; min-width: 0; border: 1px solid var(--g-hair); border-radius: .55rem; padding: .55rem; background: #fff; color: var(--ink); }
+.vitrine-hours-row:has(input[type="checkbox"]:checked) input[type="time"] { opacity: .6; }
+.vitrine-editor-grid { display: grid; grid-template-columns: minmax(13rem, .65fr) minmax(0, 1.35fr); gap: 1rem; align-items: start; }
+.vitrine-member-form { display: grid; gap: .8rem; margin-block-start: .9rem; }
+.vitrine-member-form button { justify-self: start; }
+.vitrine-member-form .g-muted { margin-top: -.5rem; }
+.vitrine-photo-preview { width: 6rem; aspect-ratio: 1; object-fit: cover; border-radius: .7rem; }
+.vitrine-member-list { list-style: none; display: grid; padding: 0; margin: 1rem 0 0; }
+.vitrine-member-list a { display: grid; gap: .2rem; padding: .7rem .5rem; border-bottom: 1px solid var(--g-hair); color: var(--ink); overflow-wrap: anywhere; }
+.vitrine-member-list a[aria-current="page"] { background: var(--g-soft); }
+.vitrine-member-list span { font-size: .8em; }
+.g-vitrine-error { margin-block: .75rem; padding: .7rem; border: 1px solid #865438; border-radius: .5rem; color: #59361f; }
+@media (max-width: 48rem) { .vitrine-editor-grid { grid-template-columns: 1fr; } }
+@media (max-width: 31rem) { .vitrine-hours-row { grid-template-columns: 1fr 1fr; } .vitrine-hours-row label:first-of-type { grid-column: 1 / -1; } }

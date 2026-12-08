@@ -478,6 +478,9 @@ body:has(.hero:is([data-flight="opening"], .is-flight-pending)) .site-header { a
 .finale-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: clamp(4rem, 8vw, 6rem); text-align: left; }
 .finale-cards article { display: grid; align-content: start; gap: .55rem; padding: 1.6rem; border-radius: 1.4rem; }
 .finale-cards p { color: var(--muted); }
+.finale-cards .opening-hours { display: grid; gap: .35rem; margin: 0; font-size: .9rem; }
+.finale-cards .opening-hours > div { display: flex; flex-wrap: wrap; gap: .15rem .6rem; justify-content: space-between; }
+.finale-cards .opening-hours dd { margin: 0; font-weight: 650; }
 .finale-cards a { margin-top: .3rem; color: var(--ink); font-weight: 700; text-decoration-color: var(--accent); }
 
 /* ---------- Adaptation ---------- */

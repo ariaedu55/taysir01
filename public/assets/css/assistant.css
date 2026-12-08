@@ -93,26 +93,17 @@
 .assistant-steps li::before { content: "✓"; color: var(--accent); font-weight: 800; }
 
 /* Sources */
-.assistant-sources { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 0; padding: 0; list-style: none; }
-.assistant-sources a { display: inline-flex; align-items: center; gap: .4rem; max-width: 15rem; padding: .3rem .65rem .3rem .35rem; border: 1px solid var(--line); border-radius: 100vmax; background: white; color: var(--ink); font-size: .74rem; font-weight: 600; text-decoration: none; transition: border-color .25s; }
-.assistant-sources a:hover { border-color: var(--ink); }
-.assistant-sources a span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.assistant-source-badge { display: grid; place-items: center; flex: none; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--surface-2); font-size: .62rem; font-weight: 800; text-transform: uppercase; }
-.assistant-sources a.is-site .assistant-source-badge { background: var(--accent); color: white; }
 
 /* Saisie */
 .assistant-form { padding: .75rem .9rem .7rem; border-top: 1px solid var(--line); background: white; }
-.assistant-form textarea { display: block; width: 100%; max-height: 9rem; min-height: 2.9rem; padding: .7rem .85rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); color: var(--ink); font: inherit; font-size: .93rem; line-height: 1.45; resize: none; transition: border-color .25s, background-color .25s; }
-.assistant-form textarea:focus { border-color: var(--ink); background: white; outline: none; }
-.assistant-form-bar { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-top: .55rem; }
-.assistant-deep { display: inline-flex; align-items: center; gap: .5rem; color: var(--ink); font-size: .78rem; font-weight: 600; cursor: pointer; user-select: none; }
-.assistant-deep input { position: absolute; opacity: 0; pointer-events: none; }
-.assistant-switch { position: relative; width: 2.1rem; height: 1.2rem; border-radius: 100vmax; background: var(--line); transition: background-color .25s; }
-.assistant-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: calc(1.2rem - 4px); height: calc(1.2rem - 4px); border-radius: 50%; background: white; box-shadow: 0 1px 3px #00000033; transition: transform .3s var(--ease-out); }
-.assistant-deep input:checked + .assistant-switch { background: var(--accent); }
-.assistant-deep input:checked + .assistant-switch::after { transform: translateX(.9rem); }
-.assistant-deep input:focus-visible + .assistant-switch { outline: 3px solid #2b6bff; outline-offset: 2px; }
-.assistant-send { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%; background: var(--accent); color: white; cursor: pointer; transition: background-color .25s, transform .3s var(--ease-out); }
+.assistant-composer { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: .2rem; padding: .25rem; border: 1px solid var(--line); border-radius: 1.15rem; background: var(--surface); }
+.assistant-composer:focus-within { border-color: var(--ink); background: white; }
+.assistant-form textarea { display: block; width: 100%; max-height: 9rem; min-height: 44px; padding: .65rem .6rem; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: .93rem; line-height: 1.45; resize: none; outline: none; }
+.assistant-voice { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
+.assistant-voice:hover, .assistant-voice[aria-pressed="true"] { background: var(--surface-2); }
+.assistant-voice:disabled { opacity: .5; cursor: default; }
+.assistant-followups { margin-top: .6rem; }
+.assistant-send { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--accent); color: white; cursor: pointer; transition: background-color .25s, transform .3s var(--ease-out); }
 .assistant-send:hover { background: var(--action); transform: scale(1.06); }
 .assistant-send .assistant-stop-icon, .assistant.is-busy .assistant-send .assistant-send-icon { display: none; }
 .assistant.is-busy .assistant-send .assistant-stop-icon { display: block; }
@@ -130,6 +121,10 @@
 @keyframes assistant-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 
 /* Téléphone : panneau plein écran, bouton réduit à l'icône */
+@media (max-width: 48rem) {
+    .g-body .assistant[data-workspace] { bottom: calc(4.1rem + env(safe-area-inset-bottom)); }
+}
+
 @media (max-width: 40rem) {
     .assistant-launcher { padding: .25rem; }
     .assistant-launcher-icon { width: 56px; height: 56px; }
@@ -152,3 +147,17 @@
 
 /* Menu mobile ouvert : le bouton de l'assistant s'efface pour ne pas le recouvrir */
 body:has(.site-header.is-menu-open) .assistant:not(.is-open) { opacity: 0; pointer-events: none; }
+
+.assistant-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; }
+.assistant-language { min-height: 32px; max-width: 7rem; padding-inline: .4rem .2rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--surface); color: var(--ink); font: inherit; font-size: .76rem; }
+.assistant-sound { width: 32px; height: 32px; }
+.assistant-sound:not([aria-pressed="false"]) .assistant-sound-slash { display: none; }
+.assistant-audio-note { color: var(--muted); font-size: .8rem; }
+
+.assistant-replay { display: inline-flex; align-items: center; min-height: 36px; margin-top: .45rem; padding: .3rem .7rem; border: 1px solid var(--line); border-radius: 100vmax; background: var(--surface); color: var(--ink); font: inherit; font-size: .76rem; font-weight: 600; cursor: pointer; }
+.assistant-replay:hover:not(:disabled) { border-color: var(--ink); background: white; }
+.assistant-replay:disabled { opacity: .55; cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+    .assistant.is-busy .assistant-send .assistant-stop-icon { animation: assistant-stop-pulse 1.25s ease-in-out infinite; }
+}
+@keyframes assistant-stop-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }

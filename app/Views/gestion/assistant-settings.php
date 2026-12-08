@@ -12,7 +12,7 @@ $keyStatus = match ($keySource) {
 <div class="g-grid g-grid-2">
     <section class="g-card g-form-card is-ok" aria-labelledby="assistant-cle-titre">
         <div class="g-card-head">
-            <h2 id="assistant-cle-titre"><span class="g-head-icon"><?= gestion_icone('lock', 18) ?></span>Clé API DeepSeek</h2>
+            <h2 id="assistant-cle-titre"><span class="g-head-icon"><?= gestion_icone('lock', 18) ?></span>Clé API OpenRouter</h2>
         </div>
         <?php if (is_string($error)): ?><p class="g-field-error" id="assistant-cle-erreur" role="alert"><?= e($error) ?></p><?php endif; ?>
         <form method="post" action="<?= e(url('/gestion/assistant/')) ?>" autocomplete="off">

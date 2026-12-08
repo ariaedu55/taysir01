@@ -65,7 +65,7 @@ foreach (['uploads', 'sessions', 'mails'] as $dossier) {
 // Mêmes réglages et extensions que ce processus, sur n'importe quelle machine (WAMP, VPS)
 $php = require __DIR__ . '/php-enfant.php';
 $env = array_merge(getenv(), ['TAYSIR_DB' => BASE, 'GESTION_MAQUETTE' => '0', 'AGENDA_RESERVATION_DIRECTE' => '1', 'RDV_LIMITE_IP_HEURE' => '1000', 'RDV_LIMITE_IP_JOUR' => '1000',
-    'ASSISTANT_ENABLED' => '0', 'ASSISTANT_MOCK' => '1', 'DEEPSEEK_API_KEY' => 'cle-fictive-environnement']);
+    'ASSISTANT_ENABLED' => '0', 'ASSISTANT_MOCK' => '1', 'OPENROUTER_API_KEY' => 'sk-or-v1-fictive-environnement']);
 if (isset($options['sql-user']) || isset($options['sql-password'])) {
     $env += ['TAYSIR_DB_USER' => $sqlUser, 'TAYSIR_DB_PASSWORD' => $sqlPassword];
 }
@@ -201,6 +201,49 @@ try {
         $attendu = $cle === 'client1' ? '/mon-espace/' : '/gestion/';
         $verifier('R1', "Connexion {$cle}", $r['code'] === 303 && $chemin($r['location']) === $attendu, $r['code'] . ' ' . $chemin($r['location']));
     }
+
+    /* Alia : vérifier les accès avec les sessions HTTP des différents postes. */
+    $askWorkspace = static function (Navigateur $browser, string $question, string $page = '/gestion/', array $extra = []): array {
+        preg_match('/data-csrf="([^"]+)"/', $browser->get($page)['body'], $token);
+        return $browser->post('/espace/assistant/', ['question' => $question, '_csrf' => $token[1] ?? ''] + $extra, false);
+    };
+    foreach ($nav as $role => $browser) {
+        $page = $role === 'client1' ? '/mon-espace/' : '/gestion/';
+        $result = $askWorkspace($browser, $role === 'client1' ? 'Où en sont mes dossiers ?' : 'Quels modules puis-je consulter ?', $page);
+        $verifier('ALIA', 'Widget et réponse après connexion : ' . $role, $result['code'] === 200
+            && str_contains($result['body'], '"type":"delta"') && str_contains($result['body'], '"type":"done"'), (string) $result['code']);
+    }
+    $db->prepare('INSERT INTO request_steps (request_id,position,title) VALUES (?,1,?)')->execute([$R1['id'], 'Étape privée de recette']);
+    $adminAnswer = $askWorkspace($nav['admin'], 'Quel est le statut de ' . $R1['ref'] . ' ?');
+    $clientAnswer = $askWorkspace($nav['client1'], $R1['ref'], '/mon-espace/', ['voice' => '1']);
+    $otherClient = $askWorkspace($nav['client1'], $R2['ref'], '/mon-espace/', ['role' => 'admin']);
+    $otherAdvisor = $askWorkspace($nav['conseillerA'], $R2['ref'], '/gestion/', ['role' => 'admin']);
+    $verifier('ALIA', 'Admin voit une étape interne ; le client voit seulement son dossier', str_contains($adminAnswer['body'], 'Étape privée de recette')
+        && str_contains($clientAnswer['body'], $R1['ref']) && !str_contains($clientAnswer['body'], 'Étape privée de recette')
+        && !str_contains($clientAnswer['body'], '"type":"voice"'), 'étape et voix filtrées');
+    $verifier('ALIA', 'Autre dossier masqué malgré un rôle injecté', str_contains($otherClient['body'], 'introuvable')
+        && str_contains($otherAdvisor['body'], 'introuvable') && !str_contains($otherClient['body'] . $otherAdvisor['body'], $R2['ref']), 'périmètres client et conseiller');
+    $financial = $askWorkspace($nav['secretaire'], 'Quel est le solde du dossier ' . $R1['ref'] . ' ?');
+    $verifier('ALIA', 'Finance masquée au secrétariat', str_contains($financial['body'], 'ne sont pas accessibles'), 'restriction finance');
+    foreach ([
+        'Combien de dossiers ?' => 'Dossiers de votre périmètre · 3',
+        'Quel est le statut de RDV-RCT-1 ?' => 'Rendez-vous RDV-RCT-1',
+        'Combien de prospects ?' => 'Prospection dans votre périmètre',
+        'Combien de personnes ?' => 'fiche(s) personne',
+        'Quelles tâches restent à faire ?' => 'Tâches ouvertes',
+        'Quels sont les messages reçus ?' => 'Messages par état',
+        'Quels sont les e-mails ?' => 'E-mails par état',
+        'Comment inviter un membre de l’équipe ?' => 'Dans **Équipe**',
+    ] as $question => $expected) {
+        $r = $askWorkspace($nav['admin'], $question);
+        $verifier('ALIA', 'Administrateur : ' . $question, str_contains($r['body'], $expected), (string) $r['code']);
+    }
+    $followup = $askWorkspace($nav['admin'], 'Oui', '/gestion/', ['history' => json_encode([['role' => 'user', 'content' => $R1['ref']]])]);
+    $verifier('ALIA', 'La relance reprend la référence autorisée', str_contains($followup['body'], $R1['ref']), (string) $followup['code']);
+    $guestResponse = $navigateur('alia-invite')->post('/espace/assistant/', ['question' => $R1['ref']]);
+    $noToken = $nav['admin']->post('/espace/assistant/', ['question' => $R1['ref']], false);
+    $verifier('ALIA', 'Invité et POST sans CSRF refusés', $guestResponse['code'] !== 200 && $noToken['code'] === 419, $guestResponse['code'] . ' / ' . $noToken['code']);
+    $db->prepare('DELETE FROM request_steps WHERE request_id = ? AND position = 1')->execute([$R1['id']]);
 
     /* R2 : chemin de retour, gardé seulement s'il est permis — y compris le MODULE (revue 1B, point 3) */
     $retours = [
@@ -795,7 +838,11 @@ try {
         $beforeGrant['code'] === 404 && $withoutVerification['code'] === 404 && $readOnly['code'] === 200
         && str_contains($readOnly['body'], 'Lecture seule') && !str_contains($readOnly['body'], 'name="previous_document_id"'),
         $beforeGrant['code'] . ' / ' . $withoutVerification['code'] . ' / ' . $readOnly['code']);
+    $tutorAnswer = $askWorkspace($parent, $referencePieces, '/mon-espace/');
     $nav['client1']->post($clientPieces . 'tuteurs/' . $accessId . '/revoquer/', ['_csrf' => $csrfPieces[1] ?? ''], false);
+    $tutorRevoked = $askWorkspace($parent, $referencePieces, '/mon-espace/');
+    $verifier('ALIA', 'Tuteur : autorisation active puis révocation immédiate', str_contains($tutorAnswer['body'], $referencePieces)
+        && str_contains($tutorRevoked['body'], 'introuvable') && !str_contains($tutorRevoked['body'], $referencePieces), 'délégation vérifiée');
     $verifier('3B', 'Le titulaire retire immédiatement l’accès tuteur au dossier et au fichier',
         $parent->get($clientPieces)['code'] === 404 && $parent->get($urlDocument)['code'] === 404, (string) $accessId);
 
@@ -1658,9 +1705,9 @@ try {
         && !str_contains($nav['client2']->get('/mon-espace/')['body'], $pieceLink), (string) $dashboardPage['code']);
 
     $assistantPage = '/gestion/assistant/';
-    $privateSettings = $isole . '/secrets/deepseek.json';
-    $firstKey = 'cle-fictive-premiere-' . bin2hex(random_bytes(8));
-    $newKey = 'cle-fictive-rotation-' . bin2hex(random_bytes(8));
+    $privateSettings = $isole . '/secrets/openrouter.json';
+    $firstKey = 'sk-or-v1-fictive-premiere-' . bin2hex(random_bytes(8));
+    $newKey = 'sk-or-v1-fictive-rotation-' . bin2hex(random_bytes(8));
     $setKey = ['action' => 'save', 'api_key' => $firstKey];
     $refused = $nav['conseillerA']->post($assistantPage, $setKey);
     $withoutCsrf = $nav['admin']->post($assistantPage, $setKey, false);
@@ -1674,7 +1721,7 @@ try {
         && file_exists($privateSettings) && json_decode(file_get_contents($privateSettings), true)['api_key'] === $firstKey
         && str_contains($adminSettings['body'], 'Clé enregistrée dans la gestion') && str_contains($assistantHome['body'], 'data-assistant-open')
         && !str_contains($adminSettings['body'] . $assistantHome['body'] . $saved['body'], $firstKey)
-        && $visiteur->get('/storage/secrets/deepseek.json')['code'] === 404, 'stockage isolé');
+        && $visiteur->get('/storage/secrets/openrouter.json')['code'] === 404, 'stockage isolé');
 
     $invalidKey = "valeur invalide\r\n" . bin2hex(random_bytes(8));
     $nav['admin']->post($assistantPage, ['action' => 'save', 'api_key' => $invalidKey]);
@@ -1686,7 +1733,7 @@ try {
     $nav['admin']->post($assistantPage, ['action' => 'save', 'api_key' => $newKey]);
     $rotation = is_file($privateSettings) ? file_get_contents($privateSettings) : '';
     $verifier('IA', 'Rotation de la clé, sans copie temporaire conservée', (json_decode($rotation, true)['api_key'] ?? null) === $newKey
-        && !str_contains($rotation, $firstKey) && glob(dirname($privateSettings) . '/deepseek.json.*') === [], 'clé remplacée');
+        && !str_contains($rotation, $firstKey) && glob(dirname($privateSettings) . '/openrouter.json.*') === [], 'clé remplacée');
 
     $nav['admin']->post($assistantPage, ['action' => 'disable']);
     $disabled = is_file($privateSettings) ? json_decode(file_get_contents($privateSettings), true) : null;

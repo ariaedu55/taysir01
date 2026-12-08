@@ -14,6 +14,10 @@ use App\Services\Access;
 final class ParametresController extends EspaceController
 {
     public const GROUPES = [
+        ['Site vitrine', 'Informations visibles sur le site public.', [
+            ['Horaires d’ouverture', 'Modifier les heures d’ouverture et de fermeture pour chaque jour.', 'clock', '/gestion/parametres/horaires/', 'parametres'],
+            ['Équipe de la vitrine', 'Présenter les membres de l’équipe avec leur portrait, leur rôle et leurs missions.', 'users', '/gestion/parametres/equipe-vitrine/', 'parametres'],
+        ]],
         ['Démarches et documents', 'Ce que les clients doivent fournir et ce que l’équipe leur écrit.', [
             ['Démarches et pièces', 'Pièces demandées par démarche, pays et motif, avec conseils d’expert et vérification.', 'folder', '/gestion/modeles/', 'modeles'],
             ['Modèles de messages', 'Textes prêts à envoyer par e-mail ou WhatsApp (pièce manquante, rappel, relance de paiement…).', 'chat', '/gestion/messages-modeles/', 'messages-modeles'],

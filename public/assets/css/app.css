@@ -143,6 +143,8 @@ img, svg { display: block; max-width: 100%; }
 .site-nav { margin-inline: auto; }
 .site-nav > ul { display: flex; align-items: center; gap: .1rem; margin: 0; padding: 0; list-style: none; }
 .nav-link, .nav-trigger { display: inline-flex; align-items: center; gap: .35rem; height: 2.6rem; padding: 0 .7rem; border: 0; border-radius: 100vmax; background: none; color: inherit; font: inherit; font-size: .88rem; font-weight: 650; white-space: nowrap; text-decoration: none; cursor: pointer; transition: background-color .25s; }
+.mobile-team-link { display: flex; align-items: center; justify-content: space-between; padding: .85rem 1rem; margin-top: .6rem; border: 1px solid var(--line); border-radius: .7rem; color: var(--ink); font-weight: 650; text-decoration: none; }
+.mobile-team-link svg { width: 1.2rem; }
 .nav-link:hover, .nav-trigger:hover, .nav-item.is-open .nav-trigger, .nav-item:focus-within .nav-trigger { background: #0000000f; text-decoration: none; }
 .chevron { width: .75rem; height: .75rem; transition: transform .35s var(--ease-out); }
 .nav-item { position: relative; }

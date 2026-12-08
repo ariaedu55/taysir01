@@ -26,11 +26,13 @@
                 <section aria-labelledby="faq-<?= $g ?>">
                     <h2 class="orientation-title" id="faq-<?= $g ?>" data-reveal="up"><?= e($theme) ?></h2>
                     <div class="faq-list">
-                        <?php foreach ($questions as [$question, $answer, $link]): ?>
+                        <?php foreach ($questions as $entry): ?>
+                            <?php [$question, $answer, $link] = $entry; ?>
                             <details class="faq-item glass" data-reveal="up">
                                 <summary><?= e($question) ?></summary>
                                 <div class="faq-answer">
                                     <p><?= e($answer) ?></p>
+                                    <?php if (!empty($entry[3])) { partial('opening-hours'); } ?>
                                     <?php if ($link): ?><a class="faq-link" href="<?= e(url($link[1])) ?>"><?= e($link[0]) ?></a><?php endif; ?>
                                 </div>
                             </details>

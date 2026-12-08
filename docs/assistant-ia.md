@@ -122,6 +122,8 @@ Ce dernier test a conduit à rédiger les coordonnées en toutes lettres.
 
 ### Vérifications
 
+Depuis le navigateur intégré, sur une base fictive isolée, le compte administrateur a ouvert Alia et obtenu le total attendu de trois dossiers via une suggestion. Après déconnexion et connexion avec un compte client, l’envoi au clavier a affiché le statut du dossier du client. L’envoi via le bouton a refusé un dossier appartenant à un autre compte. Le bouton est passé à **Arrêter la réponse** pendant l’affichage puis est revenu à **Envoyer**. **Nouvelle conversation** a effacé les échanges et réaffiché l’accueil.
+
 - **Sécurité** : sans jeton CSRF, la réponse est **419**. Les contenus privés (demandes, documents, comptes) ne sont jamais indexés.
 - **Flux simulé** (`ASSISTANT_MOCK=1`), du navigateur jusqu'à l'écran :
   - statuts « Consultation des contenus Taysir », « Réflexion approfondie » et « Recherche en ligne » ;
@@ -194,3 +196,79 @@ Le travail prévu ajoute une page réservée au poste administrateur pour enregi
 - La clé est écrite dans `storage/secrets/deepseek.json`, hors de la racine publique et de Git. Sous Linux, le répertoire utilise le mode `0700` et le fichier le mode `0600`. Le journal d’audit conserve l’action et son auteur. Le journal de l’assistant conserve le code d’erreur du fournisseur.
 - Dès le premier enregistrement, les réglages de la gestion priment sur `.env`. Retirer la clé désactive l’assistant même si l’environnement contient une ancienne clé. Le mode simulé est indiqué lorsqu’il est activé dans l’environnement.
 - La recette MySQL passe **233 contrôles**, dont le refus des postes non autorisés, le CSRF, l’activation, la rotation et la désactivation. Le parcours a été éprouvé avec des clés fictives. La saisie d’une clé ne déclenche aucune requête vers DeepSeek.
+## Migration vers OpenRouter (7 décembre 2026)
+
+### Plan
+
+Configurer DeepSeek V4.1 Flash avec une clé locale, adapter le flux et la recherche web au format OpenRouter, puis vérifier les réponses dans le navigateur intégré.
+
+### Résultat
+
+- OpenRouter utilise le modèle `deepseek/deepseek-v4.1-flash-1017`. La clé locale se trouve dans `.env`, ignoré par Git. La gestion accepte les clés OpenRouter et les conserve dans `storage/secrets/openrouter.json`. Les réglages sauvegardés sous l’ancien fournisseur étaient propres à DeepSeek.
+- La recherche web utilise l’outil serveur OpenRouter et transmet les citations au navigateur. Le mode approfondi augmente l’effort de raisonnement et le nombre de résultats par recherche.
+- Deux essais réels dans le navigateur intégré ont confirmé la réponse à partir des horaires de Dakar et l’affichage de sources Campus France en mode approfondi. L’aperçu local a utilisé le port 8087 après un délai de connexion sur le port 8080.
+- Les liens internes transmis au modèle sont relatifs à l’origine du site, y compris lorsque le serveur local utilise un autre port.
+
+## Réponses directes et relances
+
+### Plan
+
+Adapter les consignes et le flux, mettre en cache les réponses aux questions publiques récurrentes, puis intégrer les relances et la dictée au panneau.
+
+### Résultat
+
+Les réponses restent en français. OpenRouter reformule les questions libres et les relances en mots-clés français avant de rechercher les passages publics. L’historique et les suggestions précédentes accompagnent les relances. La recherche approfondie est active côté serveur et le modèle peut utiliser la recherche web selon la question.
+
+Les réponses s’affichent en flux avec jusqu’à trois questions de suivi cliquables. Les citations et liens sortants ne sont plus rendus dans le panneau. Le bouton d’envoi et le micro sont intégrés à la zone de saisie. La dictée utilise la reconnaissance vocale du navigateur et sa langue, avec relecture avant envoi.
+
+Le cache partagé est limité aux questions publiques prédéfinies posées sans historique et aux réponses terminées sans recherche web détectée. Il expire après une heure et tient compte du modèle, des consignes et des passages utilisés. Les conversations personnalisées restent hors de ce cache.
+
+L’aperçu local a affiché une réponse aux horaires de Dakar et trois suggestions. Une suggestion sélectionnée a ouvert une nouvelle réponse avec ses propres relances. Le test textuel « Yes, go ahead » a produit une réponse française sur Campus France. La répétition de la question des horaires a pris environ 0,13 s depuis le cache contre 6 s au premier appel. Le bouton micro est présent, avec la transcription réelle à valider sur un appareil autorisé à utiliser son microphone.
+
+## Voix d’Alia et langue de réponse
+
+### Plan
+
+Vérifier la synthèse Google via OpenRouter, associer la langue au texte et aux relances, puis piloter l’affichage avec la lecture de l’audio. Garder la réponse écrite accessible si la synthèse ou la lecture automatique échoue.
+
+### Résultat
+
+Alia propose un sélecteur compact à côté de son nom. Français est sélectionné au départ. Le choix entre français, anglais, wolof et arabe commande la réponse et les relances, avec une direction droite à gauche pour l’arabe. La préférence est conservée dans l’onglet.
+
+DeepSeek rédige la réponse. Gemini 3.8 Flash Lite TTS la lit avec la voix Kore via la même clé OpenRouter. Le serveur enveloppe le PCM en WAV et transmet l’audio dans le flux de réponse. Le navigateur affiche le texte progressivement selon la position de lecture. Le rythme est estimé à partir de la durée de l’audio. Un contrôle permet de couper la voix et le lecteur permet de rejouer la réponse. Si la lecture automatique est bloquée, la réponse reste lisible et le lecteur permet de démarrer manuellement.
+
+Les tests réels ont produit un WAV en français, anglais, wolof et arabe. Dans le navigateur intégré, la lecture d’une réponse anglaise a démarré et le texte a progressé pendant la lecture. Le premier résultat wolof mélangeait les langues. Une consigne dédiée a amélioré le second résultat, qui contient encore quelques termes français. La qualité de la prononciation wolof reste à valider avec une personne wolophone.
+
+Configuration locale de synthèse dans `OPENROUTER_SPEECH_MODEL`, avec `google/gemini-3.8-flash-lite-tts` par défaut.
+
+## Commandes audio d’Alia
+
+### Plan
+
+Séparer la synthèse vocale de la réponse texte pour permettre au mode muet de supprimer l’appel à Gemini. Conserver l’audio reçu dans l’onglet pour la réécoute. Relier le bouton Stop à l’arrêt du texte et de l’audio.
+
+### Résultat
+
+Le contrôle natif est remplacé par le bouton **Réécouter**. Le clip est conservé dans la page pour les réécoutes et libéré à la réinitialisation du chat. Le bouton d’envoi devient **Arrêter la réponse** et son icône pulse pendant la génération ou la première lecture. L’animation respecte la préférence de mouvement réduit.
+
+Le texte et la synthèse utilisent deux requêtes distinctes. Le flux texte peut remettre un ticket signé à usage unique, lié à la session et à la réponse. Le navigateur demande alors la synthèse uniquement si la voix est toujours activée au moment de l’envoi. Couper la voix annule la requête côté navigateur si elle est déjà partie, arrête la lecture et laisse le texte s’afficher. Un appel déjà reçu par Gemini peut avoir commencé à consommer des jetons.
+
+Tests sur l’aperçu local à 8087. La synthèse a répondu en HTTP 200, le DOM ne contenait aucun lecteur natif et le bouton Réécouter a lancé le clip déjà reçu. Stop a rendu la saisie disponible pendant la génération et pendant la lecture. Le journal du serveur confirme qu’une question envoyée avec la voix coupée a appelé uniquement la route texte.
+
+## Alia dans les espaces connectés
+
+### Plan
+
+Réutiliser le panneau de conversation dans les espaces équipe et client. Préparer des réponses en lecture seule à partir des contrôles de droits existants et vérifier leur périmètre avec des comptes fictifs.
+
+### Résultat
+
+Le panneau Alia est disponible dans les gabarits réels de `/gestion/` et de `/mon-espace/`. La route `POST /espace/assistant/` utilise la session authentifiée et le contrôle CSRF. Les réponses sont calculées à la demande depuis les modèles autorisés. Un dossier ou un rendez-vous hors périmètre reçoit la même réponse qu’une référence inconnue.
+
+L’équipe peut consulter les modules accessibles, les états des dossiers et rendez-vous, les tâches ouvertes et les statistiques de prospection, de personnes ou de messagerie selon son poste. Les étapes internes, pièces et montants sont soumis à des contrôles distincts. Les clients consultent leurs dossiers, pièces attendues et rendez-vous. Ils peuvent aussi demander de l’aide sur les démarches publiques. Un tuteur bénéficie des autorisations de sa délégation active.
+
+La conversation privée est textuelle et française. Le serveur applique des règles et recherches locales sur un ensemble défini de questions. Les contenus privés restent sur Taysir et l’historique du panneau est effacé à la sortie de la page. La synthèse vocale et la dictée sont disponibles dans le chat public. L’assistant connecté ne dispose d’aucun outil de modification et n’exécute aucune requête SQL fournie par l’utilisateur.
+
+### Vérifications
+
+La recette HTTP locale a réussi les 315 contrôles, dont 25 pour l’assistant connecté. La connexion avec des comptes fictifs a permis de vérifier chaque poste et le portail client, la consultation des modules de gestion, la reprise d’une référence en conversation et la révocation immédiate d’un accès tuteur. Les tests couvrent aussi les dossiers hors périmètre, le cloisonnement des étapes et des finances, une tentative de changement de rôle dans la requête et l’absence de jeton CSRF. Les données de recette sont isolées puis supprimées par le script.

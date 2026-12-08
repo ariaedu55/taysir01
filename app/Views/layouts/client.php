@@ -22,6 +22,8 @@ $sections = [
     <?php endforeach; ?>
     <?php foreach ($styles ?? [] as $sheet): ?><link rel="stylesheet" href="<?= e(asset($sheet)) ?>"><?php endforeach; ?>
     <?php foreach ($scripts ?? [] as $script): ?><script src="<?= e(asset($script)) ?>" defer></script><?php endforeach; ?>
+    <link rel="stylesheet" href="<?= e(asset('css/assistant.css')) ?>">
+    <script src="<?= e(asset('js/assistant.js')) ?>" defer></script>
 </head>
 <body class="client-workspace">
     <a class="skip" href="#contenu">Aller au contenu</a>
@@ -50,5 +52,6 @@ $sections = [
         </div>
     </footer>
     <?php partial('pop-ups'); ?>
+    <?php partial('assistant', ['workspaceActor' => \App\Core\Auth::user()]); ?>
 </body>
 </html>

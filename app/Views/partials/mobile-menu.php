@@ -63,6 +63,7 @@ $arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
                         </li>
                     <?php endforeach; ?>
                 </ul>
+                <a class="mobile-team-link" href="<?= e(url('/equipe/')) ?>"<?= $isCurrent(url('/equipe/')) ? ' aria-current="page"' : '' ?>>Équipe <?= $arrow ?></a>
             </nav>
 
             <div class="mobile-menu-contact">
