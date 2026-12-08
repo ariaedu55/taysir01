@@ -6,6 +6,14 @@
 
 Vérifier le dépôt et les fichiers exclus, publier le code sur `main`, sauvegarder la base avant migration et mettre à jour le VPS. Vérifier la configuration OpenRouter et les parcours publics après déploiement.
 
+### Résultat
+
+Le commit `85cb024` a été publié sur `main` et déployé sur `taysir.goo-bridge.com`. La sauvegarde de la base a été vérifiée avant l’application de la migration `034_vitrine.sql`. PHP-FPM est actif et PHP GD prend en charge WebP.
+
+Le `.env` privé du VPS fournit la clé initiale d’OpenRouter. Un test isolé exécuté avec le compte du site a confirmé que l’enregistrement depuis la gestion prend la priorité, et qu’une désactivation explicite continue de bloquer l’assistant public malgré la présence de la clé dans le `.env`.
+
+Les pages principales et les nouveaux assets ont répondu en HTTPS. Les réglages de gestion et l’espace client redirigent les visiteurs non connectés. Le `.env` et le stockage privé sont inaccessibles par HTTP. Une demande fictive a produit un flux de texte DeepSeek puis un WAV Gemini. Une seconde utilisation du même ticket a reçu un HTTP 409. Les profils fictifs de recette ne figurent pas sur le site public.
+
 ## Plan
 
 Initialiser le dépôt Git sur `main` et vérifier la destination GitHub. Inclure le code, les médias statiques, les migrations et une copie des articles publics qui permet d’installer le site sur une base neuve. Garder les fichiers locaux de configuration, les exports WordPress bruts et les données d’exploitation hors du dépôt. Documenter l’installation, la mise à jour et la sauvegarde du VPS, puis vérifier une installation propre avant l’envoi.

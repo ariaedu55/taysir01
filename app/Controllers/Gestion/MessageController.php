@@ -41,8 +41,10 @@ final class MessageController extends EspaceController
         $status = $this->filter('statut');
         $status = $status !== null && isset(MailOutbox::STATUSES[$status]) ? $status : null;
 
-        $this->page('e-mails', 'e-mails', 'E-mails', [
-            'mails' => MailOutbox::search($status),
+        // Liste dynamique (docs/plan-refonte-affichage.md, étape 6) : recherche, statut, 30 par page, détail en modale
+        $liste = $this->listeDynamique(MailOutbox::search($status), static fn (array $m): string => $m['recipient'] . ' ' . $m['subject'] . ' ' . $m['kind'] . ' ' . $m['related'],
+            null, 'e-mails-liste');
+        $this->page('e-mails', 'e-mails', 'E-mails', $liste + [
             'counts' => MailOutbox::countsByStatus(),
             'status' => $status,
             'driver' => (string) config('mail.driver'),

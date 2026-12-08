@@ -16,7 +16,6 @@ use App\Models\Personnel;
 $errors = errors();
 $admins = count(array_filter($members, static fn (array $m): bool => $m['role'] === 'admin'));
 $semaine = count(array_filter($members, static fn (array $m): bool => $m['last_login_at'] !== null && strtotime($m['last_login_at']) >= strtotime('-7 days')));
-$familles = ['admin' => 'red', 'secretaire' => 'blue', 'prospection' => 'amber', 'commerciale' => 'amber', 'conseiller' => 'blue', 'orientation' => 'violet', 'traitement' => 'amber', 'comptable' => 'green'];
 $champMdp = static fn (string $prefixe, bool $requis): string => '<div class="g-mdp">'
     . '<label class="g-form-row">' . ($requis ? 'Mot de passe' : 'Nouveau mot de passe (facultatif)') . ' <input class="g-input" type="password" name="password" autocomplete="new-password" minlength="10" maxlength="200"' . ($requis ? ' required' : '') . ' data-mdp="' . $prefixe . '"></label>'
     . '<label class="g-form-row">Confirmation <input class="g-input" type="password" name="password_confirmation" autocomplete="new-password" maxlength="200"' . ($requis ? ' required' : '') . ' data-mdp-confirmation="' . $prefixe . '"></label>'
@@ -29,35 +28,25 @@ $descriptions = e((string) json_encode(Personnel::ACCES, JSON_UNESCAPED_UNICODE)
     <a class="g-btn" href="<?= e(url('/gestion/equipe/revoques/')) ?>"><?= gestion_icone('lock', 16) ?> Personnel révoqué<?= $revoques > 0 ? ' (' . $revoques . ')' : '' ?></a>
 </div>
 
+<div data-liste="<?= e(url('/gestion/equipe/')) ?>">
 <section class="g-kpis" aria-label="Personnel">
-    <div class="g-kpi is-rdv"><span class="g-kpi-icon"><?= gestion_icone('team') ?></span><strong><?= count($members) ?></strong><span class="g-kpi-label">Membres actifs</span></div>
-    <div class="g-kpi is-jour"><span class="g-kpi-icon"><?= gestion_icone('lock') ?></span><strong><?= $admins ?></strong><span class="g-kpi-label">Administrateurs</span></div>
+    <button class="g-kpi is-rdv" type="button" data-liste-poser="role="><span class="g-kpi-icon"><?= gestion_icone('team') ?></span><strong><?= count($members) ?></strong><span class="g-kpi-label">Membres actifs</span></button>
+    <button class="g-kpi is-jour" type="button" data-liste-poser="role=admin"><span class="g-kpi-icon"><?= gestion_icone('lock') ?></span><strong><?= $admins ?></strong><span class="g-kpi-label">Administrateurs</span></button>
     <div class="g-kpi is-ok"><span class="g-kpi-icon"><?= gestion_icone('check') ?></span><strong><?= $semaine ?></strong><span class="g-kpi-label">Connectés cette semaine</span></div>
     <a class="g-kpi is-neutre" href="<?= e(url('/gestion/equipe/revoques/')) ?>"><span class="g-kpi-icon"><?= gestion_icone('close') ?></span><strong><?= (int) $revoques ?></strong><span class="g-kpi-label">Révoqués</span></a>
 </section>
 
-<div class="g-table-wrap">
-    <?php if ($members === []): ?>
-        <p class="g-table-vide">Aucun membre actif. Ajoutez le premier avec le bouton en haut.</p>
-    <?php else: ?>
-        <table class="g-table">
-            <thead><tr><th>Membre</th><th>Rôle</th><th class="g-sec">Téléphone</th><th>Dernière connexion</th><th class="is-num g-sec">Dossiers en cours</th><th>Accès</th></tr></thead>
-            <tbody>
-                <?php foreach ($members as $m): $id = (int) $m['id']; $soi = $id === (int) $me['id']; ?>
-                    <tr data-modal="modifier-membre-<?= $id ?>" tabindex="0">
-                        <td class="g-cell-main"><div class="g-cell-perso"><?php partial('personnel-avatar', ['membre' => $m, 'taille' => 'sm']); ?><span><strong><?= e($m['first_name'] . ' ' . $m['last_name']) ?><?= $soi ? ' (vous)' : '' ?></strong><small><?= e($m['email']) ?></small></span></div></td>
-                        <td data-label="Rôle"><?= g_badge($postes[$m['role']] ?? $m['role'], $familles[$m['role']] ?? 'grey') ?><?php foreach ($missions[$id] ?? [] as $mi): ?> <?= g_badge('+ ' . ($missionLabels[$mi['mission']][0] ?? $mi['mission']), 'violet') ?><?php endforeach; ?></td>
-                        <td class="g-sec" data-label="Téléphone"><?= e($m['phone'] ?: '—') ?></td>
-                        <td data-label="Dernière connexion"><?= $m['last_login_at'] ? e(g_date($m['last_login_at'], true)) : '<span class="g-muted">Jamais</span>' ?></td>
-                        <td class="is-num g-sec" data-label="Dossiers en cours"><?= (int) $m['dossiers'] ?></td>
-                        <td data-label="Actions" class="g-actions-ligne">
-                            <?php if (!$soi): ?><button class="g-btn g-btn-sm g-btn-warning" type="button" data-modal="revoquer-membre-<?= $id ?>"><?= gestion_icone('lock', 14) ?> Révoquer</button><?php else: ?><span class="g-muted">Votre compte</span><?php endif; ?>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    <?php endif; ?>
+<section aria-labelledby="liste-personnel">
+    <div class="g-section-titre"><h2 id="liste-personnel"><span class="g-head-icon" aria-hidden="true"><?= gestion_icone('team', 18) ?></span>Liste du personnel</h2></div>
+    <form class="g-liste-filtres" data-liste-filtres role="search">
+        <input type="hidden" name="liste" value="1">
+        <label class="g-liste-recherche"><span class="sr-only">Rechercher un membre</span><?= gestion_icone('search', 16) ?><input class="g-input" type="search" name="q" value="<?= e($q) ?>" placeholder="Nom, e-mail ou téléphone" autocomplete="off"></label>
+        <label><span class="sr-only">Rôle</span><select class="g-select" name="role"><option value="">Tous les rôles</option><?php foreach ($postes as $cle => $lib): ?><option value="<?= e($cle) ?>"<?= $role === $cle ? ' selected' : '' ?>><?= e($lib) ?></option><?php endforeach; ?></select></label>
+    </form>
+    <div class="g-table-wrap" data-liste-corps>
+        <?php require __DIR__ . '/equipe-liste.php'; ?>
+    </div>
+</section>
 </div>
 
 <?php partial('g-modal-debut', ['id' => 'modale-ajout-membre', 'titre' => 'Ajouter un membre du personnel', 'icone' => 'team', 'taille' => 'large',

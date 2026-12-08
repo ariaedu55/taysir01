@@ -172,7 +172,7 @@ final class MailOutbox extends Model
             $params[] = $status;
         }
 
-        return static::query($sql . ' ORDER BY id DESC LIMIT 200', $params)->fetchAll();
+        return static::query($sql . ' ORDER BY id DESC LIMIT 500', $params)->fetchAll();
     }
 
     /** @return array<string, int> */

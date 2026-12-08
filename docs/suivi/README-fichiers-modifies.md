@@ -223,3 +223,15 @@ Chaque ligne indique l’étape, le fichier et la raison. Plan : [docs/plan-push
 ## Étape 31.4 : Rendez-vous
 - `app/Views/gestion/rendez-vous.php`, `rendez-vous-liste.php` (nouveau)
 - `app/Controllers/Gestion/RendezVousController.php`
+
+## Étape 31.5 : Soldes et Dépenses
+- `app/Views/gestion/finance-synthese.php`, `app/Views/gestion/depenses.php`
+- `app/Controllers/Gestion/FinanceApiController.php`
+
+## Étape 31.6 : Personnel, Journal et E-mails
+- `app/Controllers/Gestion/EspaceController.php`, `EquipeController.php`, `MessageController.php`, `app/Models/MailOutbox.php`
+- `app/Views/gestion/equipe.php`, `journal.php`, `e-mails.php`, `equipe-liste.php`, `journal-liste.php`, `e-mails-liste.php`
+- `bin/recette.php`
+
+## Étape 31.7 : Recette d’ensemble
+- `docs/suivi/README-etape-31-7-recette.md` (nouveau), `README.md`

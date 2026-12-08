@@ -1604,6 +1604,8 @@ try {
         '/gestion/depenses/' => ['admin', 'comptable'],
         '/gestion/api/finance/depenses/' => ['admin', 'comptable'],
         '/gestion/parametres/' => ['admin'],
+        '/gestion/parametres/horaires/' => ['admin'],
+        '/gestion/parametres/equipe-vitrine/' => ['admin'],
         '/gestion/prospects/' => ['admin', 'prospection', 'commerciale'],
         '/gestion/prospects/campagnes/' => ['admin', 'prospection', 'commerciale'],
         '/gestion/prospects/etablissements/' => ['admin', 'prospection', 'commerciale'],

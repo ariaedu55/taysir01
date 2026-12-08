@@ -32,7 +32,12 @@ final class EquipeController extends EspaceController
             $missions[(int) $row['user_id']][] = $row;
         }
         $actifs = Personnel::actifs();
-        $this->page('equipe', 'equipe', 'Liste du personnel', [
+        $role = isset(Access::POSTES[$_GET['role'] ?? '']) ? (string) $_GET['role'] : '';
+        $liste = $this->listeDynamique($actifs, static fn (array $m): string => $m['first_name'] . ' ' . $m['last_name'] . ' ' . $m['email'] . ' ' . $m['phone'],
+            $role === '' ? null : static fn (array $m): bool => $m['role'] === $role, 'equipe-liste',
+            ['postes' => Access::POSTES, 'missions' => $missions, 'missionLabels' => Access::MISSIONS]);
+        $this->page('equipe', 'equipe', 'Liste du personnel', $liste + [
+            'role' => $role,
             'members' => $actifs,
             'revoques' => count(Personnel::revoques()),
             'missions' => $missions,
@@ -240,8 +245,9 @@ final class EquipeController extends EspaceController
     {
         $action = $this->filter('action');
 
-        $this->page('journal', 'journal', 'Journal d’audit', [
-            'lignes' => Audit::latest($action),
+        $liste = $this->listeDynamique(Audit::latest($action, 500), static fn (array $l): string => $l['first_name'] . ' ' . $l['last_name'] . ' ' . $l['subject_type'] . ' '
+            . $l['subject_ref'] . ' ' . $l['ip'] . ' ' . (Audit::ACTIONS[$l['action']] ?? $l['action']), null, 'journal-liste', ['actions' => Audit::ACTIONS]);
+        $this->page('journal', 'journal', 'Journal d’audit', $liste + [
             'action' => $action,
             'actions' => Audit::ACTIONS,
         ]);
