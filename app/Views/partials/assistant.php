@@ -16,7 +16,7 @@ $portrait = asset('images/assistant/conseillere-taysir.webp');
         <span class="assistant-launcher-icon" aria-hidden="true">
             <img class="assistant-portrait" src="<?= e($portrait) ?>" width="192" height="192" alt="" decoding="async">
         </span>
-        <span class="assistant-launcher-label">Assistant Taysir</span>
+        <span class="assistant-launcher-label">Awa · Assistant Taysir</span>
         <span class="assistant-greeting" data-assistant-greeting aria-hidden="true">Comment puis-je vous aider ?</span>
     </button>
 
@@ -27,14 +27,14 @@ $portrait = asset('images/assistant/conseillere-taysir.webp');
             </span>
             <div>
                 <div class="assistant-title-row">
-                    <h2 id="assistant-titre">Alia</h2>
+                    <h2 id="assistant-titre">Awa</h2>
                     <?php if (!$workspace): ?>
                     <select class="assistant-language" aria-label="Langue de réponse" data-assistant-language>
                         <?php foreach (config('assistant.languages', []) as $code => $name): ?>
                             <option value="<?= e($code) ?>" lang="<?= e($code) ?>"><?= e($name) ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <button class="assistant-icon-button assistant-sound" type="button" aria-label="Voix d’Alia" aria-pressed="true" title="Activer ou couper la voix" data-assistant-sound>
+                    <button class="assistant-icon-button assistant-sound" type="button" aria-label="Voix d’Awa" aria-pressed="true" title="Activer ou couper la voix" data-assistant-sound>
                         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l5 4V5L7 9H3m13 0a5 5 0 0 1 0 6m2.5-8.5a8.5 8.5 0 0 1 0 11"/><path class="assistant-sound-slash" d="M4 4l16 16"/></svg>
                     </button>
                     <?php endif; ?>

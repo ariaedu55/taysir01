@@ -49,13 +49,14 @@ $distance = Destination::distanceLabel($d);
 
     <?php partial('institution-profile', [
         'title' => 'Étudier ' . $d['in'],
-        'image' => $d['image'] ? media_url($d['image']) : null,
+        'image' => !empty($d['cover']) ? media_url($d['cover']) : ($d['image'] ? media_url($d['image']) : null),
         'intro' => $d['intro'] ?: '<p>Commencez par choisir une formation et vérifiez les conditions de candidature auprès de l’établissement. Un conseiller Taysir peut vous aider à comparer les parcours et à préparer votre dossier.</p>',
         'source' => $source,
         'sourceLabel' => $sourceLabel,
         'school' => false,
     ]); ?>
 
+    <?php partial('showcase-gallery', ['images' => $d['gallery'] ?? []]); ?>
     <div class="wrap country-body">
         <?php if ($sections !== []): ?>
             <aside class="country-aside">

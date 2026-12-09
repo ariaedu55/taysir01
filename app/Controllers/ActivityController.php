@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Models\Article;
+use App\Models\ShowcaseContent;
 
 /** Pages des menus « Offres » et « Activités » (config/activities.php). Voir docs/offres-activites.md. */
 final class ActivityController extends Controller
@@ -13,7 +14,16 @@ final class ActivityController extends Controller
     /** @return list<array> */
     public static function pages(): array
     {
-        return config('activities');
+        return ShowcaseContent::entries('activites', config('activities'));
+    }
+
+    public static function intro(array $page): string
+    {
+        if (isset($page['intro'])) {
+            return $page['intro'];
+        }
+        $file = BASE_PATH . '/database/content/activities/' . $page['slug'] . '.php';
+        return !empty($page['content']) && is_file($file) ? (require $file)['intro'] : '';
     }
 
     public function show(string $slug): void
@@ -27,10 +37,10 @@ final class ActivityController extends Controller
         }
         $page ??= $this->abort(404);
 
-        $intro = '';
-        $file = BASE_PATH . '/database/content/activities/' . $slug . '.php';
-        if (!empty($page['content']) && is_file($file)) {
-            $intro = (require $file)['intro'];
+        $intro = self::intro($page);
+        $reviews = ['avis-de-recruteurs' => 'avis-recruteur', 'avis-de-professionnels' => 'avis-professionnel'];
+        if (isset($reviews[$slug])) {
+            $page['sections'][] = [$page['title'], [$reviews[$slug]], null];
         }
 
         $sections = [];
@@ -41,6 +51,18 @@ final class ActivityController extends Controller
             }
         }
 
+        if ($sections && isset($reviews[$slug]) && !isset(ShowcaseContent::rows('activites')[$slug])) {
+            unset($page['notice']);
+        }
+        if (in_array($slug, ['offre_stage', 'offre-demploie'], true) && !isset(ShowcaseContent::rows('activites')[$slug])) {
+            $offerType = $slug === 'offre_stage' ? 'offre-stage' : 'offre-emploi';
+            $page['notice'] = 'Les offres archivées sont conservées pour consultation et peuvent être closes.';
+            if (!array_filter($sections, static fn (array $section): bool => (bool) array_filter(
+                $section['articles'], static fn (array $item): bool => $item['type'] === $offerType && $item['status'] === 'archive',
+            ))) {
+                unset($page['notice']);
+            }
+        }
         $this->render('pages/activity', [
             'page' => $page,
             'intro' => $intro,

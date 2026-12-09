@@ -40,7 +40,13 @@ final class ParametresController extends EspaceController
     {
         $me = Auth::user();
         $groupes = [];
-        foreach (self::GROUPES as [$titre, $intro, $cartes]) {
+        $editorial = [];
+        foreach (ShowcaseEditorController::GROUPS as $group => $label) {
+            $editorial[] = [$label, 'Modifier les textes et les médias publics.', 'folder', '/gestion/parametres/contenu/' . $group . '/', 'parametres'];
+        }
+        $allGroups = self::GROUPES;
+        array_splice($allGroups, 1, 0, [['Contenus publics', 'Gérer les sections, les annuaires et les publications de la vitrine.', $editorial]]);
+        foreach ($allGroups as [$titre, $intro, $cartes]) {
             $cartes = array_values(array_filter($cartes, static fn (array $c): bool => Access::peut($me, $c[4])));
             if ($cartes !== []) {
                 $groupes[] = [$titre, $intro, $cartes];

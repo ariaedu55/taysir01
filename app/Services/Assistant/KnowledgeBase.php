@@ -22,13 +22,17 @@ use Throwable;
  */
 final class KnowledgeBase
 {
-    private const CACHE = BASE_PATH . '/storage/cache/assistant-index.php';
+    private static function cachePath(): string
+    {
+        $recette = require BASE_PATH . '/config/recette.php';
+        return ($recette['storage'] ?? BASE_PATH . '/storage') . '/cache/assistant-index.php';
+    }
     private const CHUNK = 900;
     private const K1 = 1.4;
     private const B = 0.75;
 
     /** Clés de contenu sans intérêt pour l'IA (images, adresses techniques, sources d'import). */
-    private const SKIP_KEYS = ['image', 'photo', 'guidePhoto', 'gallery', 'source', 'wordpress', 'wordpressTitle', 'wordpress_id',
+    private const SKIP_KEYS = ['image', 'photo', 'guidePhoto', 'gallery', 'banner', 'cover', 'portrait', 'source', 'wordpress', 'wordpressTitle', 'wordpress_id',
         'flag', 'focus', 'aliases', 'airport', 'logo', 'hero', 'icon', 'slug', 'key', 'category', 'status', 'published_at'];
 
     private const STOPWORDS = ['a', 'au', 'aux', 'avec', 'ce', 'ces', 'cette', 'dans', 'de', 'des', 'du', 'elle', 'en', 'et', 'est', 'il', 'ils',
@@ -109,8 +113,9 @@ final class KnowledgeBase
             return self::$index;
         }
         $signature = self::signature();
-        if (is_file(self::CACHE)) {
-            $cached = require self::CACHE;
+        $path = self::cachePath();
+        if (is_file($path)) {
+            $cached = require $path;
             if (is_array($cached) && ($cached['signature'] ?? null) === $signature) {
                 return self::$index = $cached;
             }
@@ -131,9 +136,12 @@ final class KnowledgeBase
             [__FILE__],
         );
         $parts = array_map(static fn (string $file): string => basename(dirname($file)) . '/' . basename($file) . ':' . filemtime($file), $files);
+        $parts[] = \App\Models\ShowcaseContent::fingerprint();
         try {
-            $row = Database::connection()->query("SELECT COUNT(*) n, MAX(updated_at) m FROM articles WHERE status <> 'brouillon'")->fetch();
-            $parts[] = 'articles:' . $row['n'] . ':' . $row['m'];
+            $row = Database::connection()->query("SELECT COUNT(*) n, MAX(updated_at) m,
+                BIT_XOR(CRC32(CONCAT_WS('|', id, title, excerpt, intro, sections, status, published_at))) AS version
+                FROM articles WHERE status <> 'brouillon'")->fetch();
+            $parts[] = 'articles:' . $row['n'] . ':' . $row['m'] . ':' . $row['version'];
         } catch (Throwable) {
             $parts[] = 'articles:indisponible';
         }
@@ -143,13 +151,14 @@ final class KnowledgeBase
 
     private static function store(array $index): void
     {
-        $dir = dirname(self::CACHE);
+        $path = self::cachePath();
+        $dir = dirname($path);
         if (!is_dir($dir)) {
             mkdir($dir, 0750, true);
         }
-        $tmp = self::CACHE . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        $tmp = $path . '.' . bin2hex(random_bytes(4)) . '.tmp';
         file_put_contents($tmp, "<?php\n\n// Index de l'assistant IA, généré automatiquement (App\\Services\\Assistant\\KnowledgeBase).\n\nreturn " . var_export($index, true) . ";\n");
-        rename($tmp, self::CACHE);
+        rename($tmp, $path);
     }
 
     private static function build(string $signature): array
@@ -208,7 +217,11 @@ final class KnowledgeBase
         }
         $lines[] = 'Horaires d’ouverture : ' . implode(' ; ', array_map(static fn (array $h): string => implode(' : ', $h), $site['hours'] ?? [])) . '.';
         $add('Taysir Orientation Voyage : adresse, téléphone, bureaux et horaires', '/contact/', $lines);
-        $add('Les services de Taysir Orientation Voyage', '/', $site['services'] ?? []);
+        $home = \App\Models\HomeContent::get();
+        $add('L’accueil et les services de Taysir Orientation Voyage', '/', [
+            $site['services'] ?? [], $home['heroTitle'], $home['pathsTitle'], $home['pathsIntro'],
+            $home['journeySteps'] ?? [], array_column($home['partners'], 0), array_column($home['schools'], 0),
+        ]);
         $faq = config('faq', []);
         foreach ($faq as $group) {
             $add('FAQ : ' . ($group[0] ?? 'Questions fréquentes'), '/faq/', $group[1] ?? []);
@@ -220,8 +233,8 @@ final class KnowledgeBase
             if ($km = Destination::distanceLabel($country)) {
                 $facts .= ' Distance depuis Dakar : ' . $km . ' (aéroport ' . $country['airport'][0] . ', ' . $country['airport'][1] . ').';
             }
-            $guide = config('destination-guides.' . $country['slug']);
-            $add('Étudier ' . $country['in'], '/' . $country['slug'] . '/', [$facts, $full['intro'] ?? '', $full['sections'] ?? [], $guide ?? []]);
+            $guide = Destination::guide($country);
+            $add('Étudier ' . $country['in'], '/' . $country['slug'] . '/', [$facts, $full['intro'] ?? '', $full['sections'] ?? [], array_slice($guide, 0, 4)]);
         }
 
         foreach (University::all() as $university) {
@@ -242,8 +255,8 @@ final class KnowledgeBase
             $add($title, '/' . $slug . '/', [$lead, is_file($file) ? require $file : []]);
         }
         foreach (ActivityController::pages() as $activity) {
-            $file = BASE_PATH . '/database/content/activities/' . $activity['slug'] . '.php';
-            $add($activity['title'], '/' . $activity['slug'] . '/', [$activity['lead'] ?? '', is_file($file) ? require $file : []]);
+            $add($activity['title'], '/' . $activity['slug'] . '/', [$activity['lead'] ?? '', ActivityController::intro($activity),
+                $activity['asideHeading'] ?? $activity['aside'][1], $activity['asideLead'] ?? $activity['aside'][2], $activity['notice'] ?? '']);
         }
         foreach (['about' => ['Qui sommes-nous ?', '/about-us/'], 'rules' => ['Nos règles et valeurs', '/nos-regles-et-valeurs/'], 'testimonials' => ['Témoignages', '/temoignage/']] as $file => [$title, $path]) {
             $source = BASE_PATH . '/database/content/agency/' . $file . '.php';

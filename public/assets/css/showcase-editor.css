@@ -1,0 +1,14 @@
+.showcase-editor { display: grid; grid-template-columns: minmax(12rem,.65fr) minmax(0,1.6fr); gap: 1rem; align-items: start; }
+.showcase-list ul { list-style: none; padding: 0; margin: .8rem 0 0; max-height: 65vh; overflow: auto; }
+.showcase-list h2, .showcase-form h1 { margin: .55rem 0 .8rem; }
+.showcase-list li a { display: flex; align-items: center; justify-content: space-between; gap: .4rem; padding: .65rem .45rem; border-bottom: 1px solid var(--g-hair); color: var(--ink); overflow-wrap: anywhere; }
+.showcase-list li a[aria-current] { background: var(--g-soft); font-weight: 650; }
+.showcase-form form, .showcase-field { display: grid; gap: .65rem; }
+.showcase-form form { margin-top: 1rem; gap: 1.1rem; }
+.showcase-form button { justify-self: start; }
+.showcase-field > label:first-child { font-weight: 650; }
+.showcase-field :is(input:not([type=checkbox]),textarea) { min-width: 0; width: 100%; padding: .55rem; border: 1px solid var(--g-hair); border-radius: .55rem; background: #fff; color: var(--ink); font: inherit; }
+.showcase-thumb { max-width: 8rem; max-height: 5.5rem; object-fit: contain; border-radius: .35rem; }
+.showcase-inline { display: flex; gap: .6rem; align-items: center; }
+.showcase-error { border: 1px solid #915631; padding: .7rem; }
+@media(max-width: 48rem) { .showcase-editor { grid-template-columns: minmax(0,1fr); } .showcase-list ul { max-height: 14rem; } }

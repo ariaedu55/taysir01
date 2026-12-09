@@ -20,6 +20,8 @@ final class Article extends Model
         'formation' => 'Formation',
         'salon' => 'Salon',
         'actualite' => 'Actualité',
+        'avis-recruteur' => 'Avis de recruteur',
+        'avis-professionnel' => 'Avis de professionnel',
     ];
 
     /** Types regroupés sous « Offres et opportunités ». */
@@ -43,6 +45,23 @@ final class Article extends Model
         }
 
         return null;
+    }
+
+    public static function editorRecords(string $type): array
+    {
+        $rows = static::query('SELECT * FROM articles WHERE type = ? ORDER BY title, slug', [$type])->fetchAll();
+        return array_column(array_map(self::decode(...), $rows), null, 'slug');
+    }
+
+    public static function saveEditorial(string $type, string $slug, array $data, string $date, bool $published, bool $archived): void
+    {
+        static::query('INSERT INTO articles (type,slug,title,excerpt,intro,image,gallery,sections,published_at,status)
+            VALUES (?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE title=VALUES(title),excerpt=VALUES(excerpt),
+            intro=VALUES(intro),image=VALUES(image),gallery=VALUES(gallery),sections=VALUES(sections),
+            published_at=IF(DATE(published_at)=DATE(VALUES(published_at)),published_at,VALUES(published_at)),status=VALUES(status)',
+            [$type,$slug,$data['title'],$data['excerpt'],$data['intro'],$data['image'] ?: null,
+                json_encode($data['gallery'], JSON_THROW_ON_ERROR),json_encode($data['sections'], JSON_THROW_ON_ERROR),$date,
+                $published ? ($archived ? 'archive' : 'publie') : 'brouillon']);
     }
 
     /** Toutes les publications visibles, des plus récentes aux plus anciennes (archives en dernier). */

@@ -20,7 +20,7 @@ final class Sector
     /** @return list<array> */
     public static function all(): array
     {
-        return config('sectors');
+        return ShowcaseContent::entries('secteurs', config('sectors'));
     }
 
     public static function bySlug(string $slug): ?array

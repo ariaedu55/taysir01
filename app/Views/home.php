@@ -24,17 +24,19 @@ $initials = static function (string $name): string {
 
     return strtoupper(implode('', array_map(static fn (string $word): string => $word[0], array_slice($words, 0, 3))));
 };
-$partnerRows = array_chunk($content['partners'], (int) ceil(count($content['partners']) / 2));
+$partnerRows = array_chunk($content['partners'], max(1, (int) ceil(count($content['partners']) / 2)));
 ?>
 <main id="contenu" class="home">
 
     <!-- Bandeau : diaporama des villes -->
     <section class="hero" data-hero aria-roledescription="carrousel" aria-label="Destinations à la une">
         <div class="hero-media" aria-hidden="true">
-            <?php foreach ($slides as $index => [, , , $photo]): ?>
+            <?php foreach ($slides as $index => $slide): ?>
+                <?php $photo = $slide[3]; $wide = !empty($slide[7]) ? e(media_url($slide[7])) : $panoramas . e($photo) . '.webp';
+                $vertical = !empty($slide[8]) ? e(media_url($slide[8])) : (!empty($slide[7]) ? $wide : $panoramas . e($photo) . '-portrait.webp'); ?>
                 <picture>
-                    <source media="(max-aspect-ratio: 4/5)" srcset="<?= $panoramas . e($photo) ?>-portrait.webp">
-                    <img class="hero-slide<?= $index === 0 ? ' is-current' : '' ?>" data-slide="<?= e($photo) ?>" src="<?= $panoramas . e($photo) ?>.webp" alt=""
+                    <source media="(max-aspect-ratio: 4/5)" srcset="<?= $vertical ?>">
+                    <img class="hero-slide<?= $index === 0 ? ' is-current' : '' ?>" data-slide="<?= e($photo) ?>" src="<?= $wide ?>" alt=""
                         <?= $index === 0 ? 'fetchpriority="high"' : 'fetchpriority="low" loading="lazy" decoding="async"' ?>>
                 </picture>
             <?php endforeach; ?>
@@ -77,7 +79,7 @@ $partnerRows = array_chunk($content['partners'], (int) ceil(count($content['part
         <div class="wrap hero-inner">
             <div class="hero-copy">
                 <h1 class="hero-title">
-                    <span class="hero-title-line">Votre avenir s’écrit</span>
+                    <span class="hero-title-line"><?= e($content['heroTitle']) ?></span>
                     <span class="hero-title-place" data-typewriter-line>
                         <span class="typewriter" data-typewriter aria-hidden="true"><?= e($slides[0][6]) ?></span><span class="caret" aria-hidden="true"></span>
                         <span class="sr-only"><?= e(implode(', ', array_column($slides, 6))) ?>.</span>
@@ -122,8 +124,8 @@ $partnerRows = array_chunk($content['partners'], (int) ceil(count($content['part
         <div class="wrap">
             <div class="paths-head">
                 <p class="kicker" data-reveal="up">Deux parcours</p>
-                <h2 id="parcours-titre" data-reveal="up">Étudier ou voyager, <em>nous traçons la route.</em></h2>
-                <p class="paths-intro" data-type-scroll>De la première question au premier jour sur le campus, nous guidons chaque élève, étudiant et voyageur vers <em>le bon choix, au bon endroit, au bon moment.</em></p>
+                <h2 id="parcours-titre" data-reveal="up"><?= e($content['pathsTitle']) ?> <em><?= e($content['pathsAccent']) ?></em></h2>
+                <p class="paths-intro" data-type-scroll><?= e($content['pathsIntro']) ?> <em><?= e($content['pathsHighlight']) ?></em></p>
             </div>
 
             <div class="paths-stage" data-reveal-toggle>
@@ -135,7 +137,7 @@ $partnerRows = array_chunk($content['partners'], (int) ceil(count($content['part
                     <span class="stage-orbit stage-orbit-1" aria-hidden="true"></span>
                     <span class="stage-orbit stage-orbit-2" aria-hidden="true"><i></i></span>
                     <figure class="stage-person">
-                        <img src="<?= e(media_url($content['intro'])) ?>" alt="Étudiant accompagné par Taysir" loading="lazy">
+                        <?php if ($content['intro']): ?><img src="<?= e(media_url($content['intro'])) ?>" alt="Étudiant accompagné par Taysir" loading="lazy"><?php endif; ?>
                     </figure>
                     <span class="stage-chip glass chip-1" style="--c: 0"><i></i>Orientation</span>
                     <span class="stage-chip glass chip-2" style="--c: 1"><i></i>Admission</span>
@@ -147,8 +149,8 @@ $partnerRows = array_chunk($content['partners'], (int) ceil(count($content['part
                 <div class="stage-side stage-left">
                     <a class="stage-card glass" id="etudes" style="--s: 0" href="<?= e(legacy_url('/apres-le-bac/')) ?>">
                         <span class="path-num" aria-hidden="true">01</span>
-                        <h3>Études et orientation</h3>
-                        <p>Choisir sa filière, trouver l’établissement et réussir sa demande d’admission.</p>
+                        <h3><?= e($content['studiesTitle']) ?></h3>
+                        <p><?= e($content['studiesLead']) ?></p>
                         <span class="path-tags"><span>Orientation</span><span>Choix de filière</span><span>Admission</span></span>
                         <span class="path-go" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 12 12 4M6 4h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </a>
@@ -161,14 +163,14 @@ $partnerRows = array_chunk($content['partners'], (int) ceil(count($content['part
                 <div class="stage-side stage-right">
                     <a class="stage-card glass" id="voyage" style="--s: 0" href="<?= e(legacy_url('/partir-a-letranger/')) ?>">
                         <span class="path-num" aria-hidden="true">02</span>
-                        <h3>Voyage et démarches</h3>
-                        <p>Un départ préparé sereinement, du dossier consulaire jusqu’au billet.</p>
+                        <h3><?= e($content['travelTitle']) ?></h3>
+                        <p><?= e($content['travelLead']) ?></p>
                         <span class="path-tags"><span>Visa</span><span>Prise en charge</span><span>Logement</span><span>Billet d’avion</span></span>
                         <span class="path-go" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 12 12 4M6 4h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </a>
                     <figure class="stage-photo" style="--s: 1">
-                        <img src="<?= $panoramas ?>paris.webp" alt="" loading="lazy" style="object-position: 23% 50%">
-                        <figcaption>Paris · France</figcaption>
+                        <img src="<?= !empty($content['travelPhoto']) ? e(media_url($content['travelPhoto'])) : $panoramas . 'paris.webp' ?>" alt="" loading="lazy" style="object-position: 23% 50%">
+                        <figcaption><?= e($content['travelCaption']) ?></figcaption>
                     </figure>
                 </div>
             </div>
@@ -225,7 +227,7 @@ $partnerRows = array_chunk($content['partners'], (int) ceil(count($content['part
             <div class="section-head">
                 <div>
                     <p class="kicker" data-reveal="up">Secteurs d’avenir</p>
-                    <h2 id="secteurs-titre" data-split>Choisissez un secteur qui recrute.</h2>
+                    <h2 id="secteurs-titre" data-split><?= e($content['sectorTitle']) ?></h2>
                     <p class="sectors-stats" data-reveal="up" style="--delay: 200ms"><strong><?= count($sectors) ?></strong> secteurs <span aria-hidden="true">·</span> <strong><?= $careerTotal ?></strong> fiches métiers à explorer</p>
                 </div>
                 <a class="button light" data-reveal="up" href="<?= e(legacy_url('/quel-secteur/')) ?>">Trouver mon secteur<?= $arrow ?></a>
@@ -267,8 +269,8 @@ $partnerRows = array_chunk($content['partners'], (int) ceil(count($content['part
         <div class="wrap section-head">
             <div>
                 <p class="kicker" data-reveal="up">Témoignages</p>
-                <h2 id="temoignages-titre" data-split>Ils ont franchi le cap.</h2>
-                <p data-reveal="up">Les parcours d’étudiants accompagnés par Taysir, au Sénégal et à l’étranger.</p>
+                <h2 id="temoignages-titre" data-split><?= e($content['storiesTitle']) ?></h2>
+                <p data-reveal="up"><?= e($content['storiesLead']) ?></p>
             </div>
             <div class="actions" data-reveal="up">
                 <a class="button light" href="<?= e(legacy_url('/temoignage/')) ?>">Tous les témoignages</a>
@@ -294,7 +296,7 @@ $partnerRows = array_chunk($content['partners'], (int) ceil(count($content['part
             <div class="section-head">
                 <div>
                     <p class="kicker" data-reveal="up">Notre réseau</p>
-                    <h2 id="reseau-titre" data-split>Des écoles et des partenaires de confiance.</h2>
+                    <h2 id="reseau-titre" data-split><?= e($content['networkTitle']) ?></h2>
                 </div>
                 <a class="button light" data-reveal="up" href="<?= e(legacy_url('/journal-ecoles/')) ?>">Découvrir les écoles<?= $arrow ?></a>
             </div>
@@ -328,7 +330,7 @@ $partnerRows = array_chunk($content['partners'], (int) ceil(count($content['part
         </div>
         <div class="wrap">
             <a class="review glass" data-reveal="up" href="https://www.kiyoh.com/retrieve-widget.html?allowTransparency=false&amp;button=true&amp;color=white&amp;lang=fr&amp;locationId=1078227&amp;tenantId=98">
-                <img src="<?= e(media_url($content['review'])) ?>" alt="" loading="lazy" width="64" height="64">
+                <?php if ($content['review']): ?><img src="<?= e(media_url($content['review'])) ?>" alt="" loading="lazy" width="64" height="64"><?php endif; ?>
                 <span><strong>Les avis de nos clients</strong> Consulter les avis vérifiés sur Kiyoh</span>
                 <?= $arrow ?>
             </a>

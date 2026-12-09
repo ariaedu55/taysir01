@@ -25,6 +25,15 @@ final class PublicTeamController extends Controller
         self::sendPhoto(PublicShowcase::photo((int) $id, true));
     }
 
+    public function editorialPhoto(string $token): void
+    {
+        if (!preg_match('/^[a-f0-9]{32}$/D', $token)) {
+            $this->abort(404);
+        }
+        $preview = \App\Services\Access::peut(\App\Core\Auth::user(), 'parametres');
+        self::sendPhoto(\App\Models\ShowcaseContent::image($token, $preview));
+    }
+
     public static function sendPhoto(?string $photo): void
     {
         if ($photo === null) {

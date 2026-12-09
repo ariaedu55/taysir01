@@ -116,7 +116,7 @@ final class VitrineController extends EspaceController
         \App\Controllers\PublicTeamController::sendPhoto(PublicShowcase::photo((int) $id, false));
     }
 
-    private static function uploadedPhoto(array $file): ?string
+    public static function uploadedPhoto(array $file): ?string
     {
         $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
         if ($error === UPLOAD_ERR_NO_FILE) {
@@ -127,8 +127,8 @@ final class VitrineController extends EspaceController
         }
         $info = @getimagesize($file['tmp_name']);
         if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)
-            || $info[0] < 120 || $info[1] < 120 || $info[0] * $info[1] > 16000000) {
-            throw new DomainException('Choisissez une photo JPEG, PNG ou WebP de 120 pixels minimum par côté et de 16 mégapixels maximum.');
+            || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > 16000000) {
+            throw new DomainException('Choisissez une image JPEG, PNG ou WebP de 16 mégapixels maximum.');
         }
         if (!function_exists('imagewebp')) {
             throw new DomainException('La conversion des photos est indisponible. Activez l’extension PHP GD avec WebP.');

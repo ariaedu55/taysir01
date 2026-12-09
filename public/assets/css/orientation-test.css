@@ -1,0 +1,67 @@
+.orientation-test { padding: clamp(7rem, 13vw, 11rem) 0 5rem; background: #f6f5f1; }
+.orientation-test-layout { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); gap: clamp(1.4rem, 5vw, 5rem); align-items: start; }
+.orientation-test-intro h1 { margin: 1rem 0; font-size: clamp(2.4rem, 5vw, 5rem); text-wrap: balance; }
+.orientation-test-intro nav { display: grid; margin-top: 1.8rem; gap: .4rem; }
+.orientation-test-intro a, .orientation-test-panel summary { color: var(--ink); }
+.orientation-test-intro nav a { padding: .55rem .7rem; border-bottom: 1px solid #d8d4ca; }
+.orientation-test-intro nav [aria-current] { font-weight: 700; background: #ebe7dd; }
+.orientation-test-panel { background: #fff; padding: clamp(1rem, 4vw, 3rem); border-radius: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.orientation-test-panel h2 { margin-bottom: .65rem; font-size: clamp(1.65rem, 3vw, 2.6rem); }
+.orientation-test-panel form, .orientation-test-panel fieldset { display: grid; gap: .95rem; min-width: 0; }
+.orientation-test-panel form { margin-top: 1.2rem; }
+.orientation-field { display: grid; gap: .35rem; min-width: 0; font-weight: 600; }
+.orientation-field :is(input, select, textarea) { width: 100%; min-width: 0; max-width: 100%; min-height: 2.75rem; padding: .65rem; border: 1px solid #b5afa3; border-radius: .5rem; background: #fff; color: var(--ink); font: inherit; font-weight: 400; }
+.orientation-check { display: flex; align-items: start; gap: .6rem; }
+.orientation-check input { flex: none; margin-block-start: .35rem; }
+.orientation-test-panel :is(details,fieldset) { border: 1px solid #dedad1; border-radius: .6rem; padding: .9rem; }
+.orientation-test-panel legend { padding-inline: .3rem; font-weight: 700; }
+.orientation-test-panel summary { cursor: pointer; font-weight: 650; }
+.orientation-test-panel details .orientation-field { margin-top: .8rem; }
+.orientation-test-panel .button { justify-self: start; margin-block-start: .85rem; }
+.orientation-test-panel .button[hidden] { display: none; }
+.orientation-result-list { padding-inline-start: 1.3rem; display: grid; gap: .9rem; margin-block: 1rem; }
+.orientation-result-feature { margin-block: 1.15rem; padding: clamp(.85rem, 3vw, 1.45rem); border-radius: .8rem; background: #eaf2e9; color: #152619; }
+.orientation-result-feature h3, .orientation-result-reason h3, .orientation-result-next h3 { font: 700 .9rem var(--font-body); margin-bottom: .45rem; }
+.orientation-result-feature ul { display: grid; gap: .65rem; list-style: none; padding: 0; margin: 0; }
+.orientation-result-feature strong { font: 400 clamp(1.35rem, 3vw, 2rem) var(--font-display); text-decoration: underline #7da582 .14em; text-underline-offset: .18em; }
+.orientation-result-feature p { margin-top: .55rem; }
+.orientation-result-reason { margin-block: 1rem; }
+.orientation-result-alternatives { margin-block: .8rem; padding: .65rem .8rem; background: #f6efe2; border-radius: .5rem; font-size: .9rem; }
+.orientation-result-next { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #dedad1; }
+.orientation-dialog { inline-size: min(42rem, calc(100% - 2rem)); max-block-size: min(52rem, calc(100dvh - 2rem)); margin: auto; padding: 0; border: 1px solid #dedad1; border-radius: 1rem; color: var(--ink); box-shadow: 0 18px 70px #312a2638; }
+.orientation-dialog[open] { display: flex; flex-direction: column; }
+.orientation-dialog::backdrop { background: #24211d80; }
+.orientation-dialog-head, .orientation-dialog-actions { display: flex; align-items: center; gap: .6rem; padding: .8rem clamp(.8rem, 3vw, 1.45rem); }
+.orientation-dialog-head { border-bottom: 1px solid #e2ded7; }
+.orientation-dialog-head img { border-radius: 50%; flex: none; }
+.orientation-dialog-head div { flex: 1; min-width: 0; }
+.orientation-dialog-head h2 { font-family: var(--font-body); font-size: 1rem; font-weight: 700; }
+.orientation-dialog-head p { font-size: .8rem; color: var(--muted); }
+.orientation-dialog-head button { min-height: 2.75rem; padding: .25rem .5rem; background: #fff; color: var(--ink); border: 1px solid #dedad1; border-radius: .5rem; font: inherit; font-size: .78rem; cursor: pointer; }
+.orientation-dialog-head [data-test-close] { font-size: 1.2rem; min-width: 2.75rem; }
+.orientation-dialog-body { overflow-y: auto; overscroll-behavior: contain; padding: 1rem clamp(.8rem, 3vw, 1.45rem); }
+.orientation-chat-message { width: fit-content; max-width: 96%; padding: .85rem 1rem; background: #f0ede6; border-radius: .9rem .9rem .9rem .2rem; font-weight: 600; }
+.orientation-dialog-actions { border-top: 1px solid #e2ded7; justify-content: flex-end; background: #fff; }
+.orientation-dialog-actions .button { margin: 0; }
+.orientation-dialog-actions { display: grid; grid-template-columns: 1fr auto; }
+.orientation-dialog-actions [data-test-next] { grid-column: 2; }
+.orientation-dialog-actions [data-test-back] { justify-self: start; }
+.orientation-composer { grid-column: 1 / -1; display: flex; align-items: end; gap: .35rem; min-width: 0; padding: .3rem; border: 1px solid #b5afa3; border-radius: .9rem; }
+.orientation-composer textarea { flex: 1; min-width: 0; min-height: 2.75rem; max-height: 7rem; padding: .63rem .35rem; resize: vertical; border: 0; background: transparent; color: var(--ink); font: inherit; }
+.orientation-composer button { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: .65rem; background: #f0ede6; color: var(--ink); cursor: pointer; }
+.orientation-composer button[aria-pressed="true"] { color: #fff; background: #25221d; }
+.orientation-composer svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.orientation-composer-files, .orientation-composer-status { grid-column: 1 / -1; font-size: .84rem; }
+.orientation-composer-files { display: flex; flex-wrap: wrap; gap: .35rem; }
+.orientation-composer-files:empty, .orientation-composer-status:empty { display: none; }
+.orientation-composer-files button { max-width: 100%; padding: .35rem .5rem; border: 1px solid #b5afa3; border-radius: .4rem; background: #fff; color: var(--ink); overflow-wrap: anywhere; cursor: pointer; }
+.orientation-dialog .is-guided [data-test-question] label:has(:is(textarea,[data-question-audio])) { display: none; }
+.orientation-dialog [hidden] { display: none !important; }
+.orientation-dialog [data-test-question] legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.orientation-dialog [data-test-status] { margin: 0; font-weight: 650; }
+.orientation-dialog [data-test-status]:empty { display: none; }
+@media (max-width: 35rem) {
+    .orientation-dialog { inline-size: calc(100% - .75rem); max-block-size: calc(100dvh - .75rem); }
+    .orientation-dialog-head img { width: 36px; height: 36px; }
+}
+@media (max-width: 52rem) { .orientation-test-layout { grid-template-columns: 1fr; } }

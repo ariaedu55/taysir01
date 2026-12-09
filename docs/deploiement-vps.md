@@ -1,5 +1,15 @@
 # Déploiement sur VPS
 
+## Awa, tests d’orientation et contenus publics
+
+### Plan
+
+Sauvegarder la base de production, publier les modifications sur `main`, appliquer les migrations 035 et 036, puis vérifier les parcours publics, les routes de gestion, les médias et la synthèse d’Awa.
+
+### Préparation
+
+La recette WAMP a validé 325 contrôles. La sauvegarde SQL de production a été créée et vérifiée avant déploiement. Le nouveau parcours accepte des images de 10 Mo avec une limite globale de requête de 20 Mo.
+
 ## Publication des mises à jour de gestion
 
 ### Plan

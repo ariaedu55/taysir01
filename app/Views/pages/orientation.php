@@ -37,10 +37,14 @@ $steps = [
             <?php if ($intro !== ''): ?>
                 <div class="prose orientation-intro" data-reveal="up"><?= $intro ?></div>
             <?php endif; ?>
-            <p class="flash" role="note" data-reveal="up">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
-                Le test en ligne arrive bientôt dans votre espace Taysir. En attendant, nos conseillers vous le font passer lors d’un bilan d’orientation.
-            </p>
+            <?php foreach (config('orientation-tests.tests') as $kind => [, $testSlug, $description]): ?>
+                <?php if ($testSlug !== $slug) { continue; } ?>
+                <section class="article-aside-card glass" aria-labelledby="online-test-title">
+                    <h2 id="online-test-title">Passez le test en ligne</h2>
+                    <p><?= e($description) ?></p>
+                    <a class="button primary" href="<?= e(url('/tests-orientation/' . $kind . '/?ouvrir=1')) ?>">Commencer le test</a>
+                </section>
+            <?php endforeach; ?>
 
             <h2 class="orientation-title" data-reveal="up">Explorer par vous-même</h2>
             <ul class="hub-cards hub-cards-compact" data-stagger>

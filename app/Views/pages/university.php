@@ -29,6 +29,7 @@ $linkIcons = [
     <?php partial('institution-hero', [
         'title' => $u['name'],
         'visual' => $visual,
+        ...(!empty($u['banner']) ? ['image' => media_url($u['banner']), 'portrait' => media_url($u['banner'])] : []),
         'context' => $u['acronym'] . ' · ' . $u['city'],
         'lead' => $lead,
         'trail' => [['Universités', url('/universites/')]],
@@ -47,6 +48,7 @@ $linkIcons = [
         'school' => false,
     ]); ?>
 
+    <?php partial('showcase-gallery', ['images' => $u['gallery']]); ?>
     <div class="wrap country-body">
         <aside class="country-aside">
             <?php partial('institution-outline', ['sections' => $sections, 'prefix' => 'rubrique-']); ?>

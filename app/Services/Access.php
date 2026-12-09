@@ -79,6 +79,7 @@ final class Access
         'service-orientation' => ['admin', 'orientation'],
         'service-traitement' => ['admin', 'traitement'],
         'parametres' => ['admin'],
+        'tests-orientation' => ['admin'],
     ];
 
     /** Modules de réglage : regroupés sur la page Paramètres, qui s'allume dans le menu quand l'un d'eux est ouvert. */
@@ -157,6 +158,7 @@ final class Access
             '' => 'gestion', 'dossiers' => 'dossiers', 'demandes' => 'dossiers', 'rendez-vous' => 'rendez-vous',
             'messages' => 'messages', 'e-mails' => 'e-mails', 'equipe' => 'equipe', 'journal' => 'journal',
             'personnes' => 'personnes', 'recherche' => 'gestion', 'modeles' => 'modeles',
+            'tests-orientation' => 'tests-orientation',
             'accueil' => 'visiteurs', 'doublons' => 'doublons', 'finance' => 'finance', 'messages-modeles' => 'messages-modeles',
             'prospects' => 'prospects', 'pilotage' => 'pilotage', 'exports' => 'exports', 'conservation' => 'conservation',
             'assistant' => 'assistant', 'reglages-e-mail' => 'e-mails', 'notifications-push' => 'notifications-push', 'notifications' => 'gestion', 'pop-ups' => 'pop-ups', 'agenda' => 'rendez-vous', 'orientation' => 'service-orientation', 'traitement' => 'service-traitement', 'depenses' => 'finance', 'parametres' => 'parametres',
@@ -548,6 +550,7 @@ final class Access
                 ['Ajouter un client', 'plus', '/gestion/personnes/nouvelle/', 'personnes'],
                 ['Liste des clients', 'users', '/gestion/personnes/', 'personnes'],
                 ['Demandes (dossiers)', 'folder', '/gestion/dossiers/', 'dossiers'],
+                ['Tests d’orientation', 'compass', '/gestion/tests-orientation/', 'tests-orientation'],
                 ['Messages', 'inbox', '/gestion/messages/', 'messages'],
             ]],
             ['Service orientation', 'ori', [

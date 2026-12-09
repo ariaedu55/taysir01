@@ -9,15 +9,14 @@ use App\Models\Article;
 
 $school = $article;
 [$visual, $focus, $lead, $source] = array_pad(config('institutions.' . $school['slug'], config('institutions.ecole')), 4, null);
-$title = $school['slug'] === 'institut-polytechnique-de-dakar-ipd-thomas-sankara'
-    ? 'Institut national du pétrole et du gaz'
-    : $school['title'];
+$title = $school['title'];
 $sections = $school['sections'];
 ?>
 <main id="contenu" class="institution-page">
     <?php partial('institution-hero', [
         'title' => $title,
         'visual' => $visual,
+        ...(!empty($school['image']) && str_starts_with($school['image'], 'vitrine:') ? ['image' => Article::imageUrl($school), 'portrait' => Article::imageUrl($school)] : []),
         'context' => 'École supérieure · ' . $focus,
         'lead' => $lead,
         'trail' => [['Écoles supérieures', url('/formations-profesionnelles/')]],

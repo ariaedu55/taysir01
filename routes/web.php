@@ -47,6 +47,7 @@ use App\Models\University;
 $router->get('/', [HomeController::class, 'index']);
 $router->get('/equipe', [\App\Controllers\PublicTeamController::class, 'index']);
 $router->get('/equipe/photo/{id}', [\App\Controllers\PublicTeamController::class, 'photo']);
+$router->get('/medias-vitrine/{token}', [\App\Controllers\PublicTeamController::class, 'editorialPhoto']);
 
 // Destinations : chaque pays garde son adresse WordPress (/aller-au-canada/…).
 $router->get('/destination', [DestinationController::class, 'index']);
@@ -67,6 +68,12 @@ foreach (University::all() as $university) {
 }
 
 // Orientation : métiers, secteurs, écoles (voir docs/metiers-orientation.md).
+$router->get('/tests-orientation/{kind}', [\App\Controllers\OrientationTestController::class, 'show']);
+$router->post('/tests-orientation/{kind}', [\App\Controllers\OrientationTestController::class, 'submit']);
+$router->post('/tests-orientation/{kind}/voix', [\App\Controllers\OrientationTestController::class, 'voice']);
+$router->get('/gestion/tests-orientation', [\App\Controllers\Gestion\OrientationTestsController::class, 'index'], ['auth', 'acces:tests-orientation']);
+$router->get('/gestion/tests-orientation/{id}', [\App\Controllers\Gestion\OrientationTestsController::class, 'show'], ['auth', 'acces:tests-orientation']);
+$router->get('/gestion/tests-orientation/{id}/piece/{kind}', [\App\Controllers\Gestion\OrientationTestsController::class, 'download'], ['auth', 'acces:tests-orientation']);
 $router->get('/apres-le-bac', [OrientationController::class, 'afterBac']);
 $router->get('/metiers', [ArticleController::class, 'careers']);
 $router->get('/formations-profesionnelles', [ArticleController::class, 'schools']);
@@ -237,6 +244,8 @@ $router->get('/gestion/orientation/rendez-vous', [GestionRendezVous::class, 'ori
 $router->get('/gestion/traitement', [GestionDossiers::class, 'traitement'], ['auth', 'acces:service-traitement']);
 $router->get('/gestion/traitement/pieces', [GestionDossiers::class, 'piecesAVerifier'], ['auth', 'acces:service-traitement']);
 $router->get('/gestion/parametres', [\App\Controllers\Gestion\ParametresController::class, 'index'], ['auth', 'acces:parametres']);
+$router->get('/gestion/parametres/contenu/{group}', [\App\Controllers\Gestion\ShowcaseEditorController::class, 'index'], ['auth', 'acces:parametres']);
+$router->post('/gestion/parametres/contenu/{group}', [\App\Controllers\Gestion\ShowcaseEditorController::class, 'save'], ['auth', 'acces:parametres']);
 $router->get('/gestion/parametres/horaires', [\App\Controllers\Gestion\VitrineController::class, 'hours'], ['auth', 'acces:parametres']);
 $router->post('/gestion/parametres/horaires', [\App\Controllers\Gestion\VitrineController::class, 'saveHours'], ['auth', 'acces:parametres']);
 $router->get('/gestion/parametres/equipe-vitrine', [\App\Controllers\Gestion\VitrineController::class, 'team'], ['auth', 'acces:parametres']);

@@ -6,32 +6,52 @@ namespace App\Models;
 
 /**
  * Fiches pays. Registre dans config/destinations.php, contenu dans database/content/destinations/<slug>.php.
- * Lecture de fichiers pour l'instant ; l'interface restera la même si le contenu passe en base de données.
+ * Les publications de la gestion complètent les fiches historiques sans changer leur adresse.
  */
 final class Destination
 {
     private const DEFAULTS = ['aliases' => [], 'photo' => null, 'city' => null, 'flag' => null, 'airport' => null];
 
     /** @return list<array> Pays du registre, sans leur contenu. */
-    public static function all(): array
+    public static function all(bool $includeHidden = false): array
     {
-        return array_map(static fn (array $country): array => $country + self::DEFAULTS, config('destinations'));
+        return array_map(static fn (array $country): array => $country + self::DEFAULTS,
+            ShowcaseContent::entries('destinations', config('destinations'), $includeHidden));
     }
 
     /** Pays complet (registre + contenu), ou null s'il n'existe pas. */
-    public static function find(string $slug): ?array
+    public static function find(string $slug, bool $includeHidden = false): ?array
     {
-        foreach (self::all() as $country) {
+        foreach (self::all($includeHidden) as $country) {
             if ($country['slug'] !== $slug) {
                 continue;
             }
             $file = BASE_PATH . '/database/content/destinations/' . $slug . '.php';
             $content = is_file($file) ? require $file : [];
 
-            return $country + $content + ['intro' => '', 'sections' => [], 'pending' => null, 'image' => null];
+            $full = $country + $content + ['intro' => '', 'sections' => [], 'pending' => null, 'image' => null];
+            if (!isset($country['sections'])) {
+                $updates = self::guide($country)[4] ?? [];
+                foreach ($full['sections'] as &$section) {
+                    $section['html'] = $updates[$section['title']] ?? $section['html'];
+                }
+                unset($section);
+            }
+            return $full;
         }
 
         return null;
+    }
+
+    public static function guide(array $country): array
+    {
+        $guide = config('destination-guides.' . $country['slug'], []);
+        foreach ([0 => 'city', 1 => 'guideLead', 2 => 'guideText', 3 => 'guideUrl'] as $index => $key) {
+            if (!empty($country[$key]) || array_key_exists($key, $country) && $index > 0) {
+                $guide[$index] = $country[$key];
+            }
+        }
+        return $guide;
     }
 
     /** Autres pays à suggérer : ceux de la même région d'abord. */
@@ -102,6 +122,10 @@ final class Destination
      */
     public static function imageUrl(array $country, bool $portrait = false): ?string
     {
+        $custom = ($portrait ? ($country['portrait'] ?? '') : '') ?: ($country['cover'] ?? '');
+        if ($custom !== '') {
+            return media_url($custom);
+        }
         if ($country['photo'] !== null) {
             $photo = $country['photo'];
             if ($portrait && is_file(BASE_PATH . '/public/assets/images/destinations/' . $photo . '-portrait.webp')) {

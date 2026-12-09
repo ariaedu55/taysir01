@@ -118,6 +118,9 @@ function legacy_url(string $path): string
 /** Média de la médiathèque WordPress : copie locale dans public/assets/images/wordpress/ si elle existe, sinon l'URL d'origine. */
 function media_url(string $path): string
 {
+    if (preg_match('/^vitrine:([a-f0-9]{32})$/D', $path, $match)) {
+        return url('/medias-vitrine/' . $match[1] . '/');
+    }
     static $manifest = null;
     $manifest ??= is_file(BASE_PATH . '/database/content/media-manifest.php')
         ? require BASE_PATH . '/database/content/media-manifest.php'

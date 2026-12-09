@@ -10,18 +10,18 @@ namespace App\Services\Assistant;
  */
 final class RateLimiter
 {
-    private const DIR = BASE_PATH . '/storage/cache/assistant';
-
     /** null si la question est acceptée (et comptée), sinon le message à afficher. */
-    public static function hit(string $ip, array $limits): ?string
+    public static function hit(string $ip, array $limits, string $scope = 'assistant'): ?string
     {
-        if (!is_dir(self::DIR)) {
-            mkdir(self::DIR, 0750, true);
+        $recette = require BASE_PATH . '/config/recette.php';
+        $directory = ($recette['storage'] ?? BASE_PATH . '/storage') . '/cache/' . $scope;
+        if (!is_dir($directory) && !@mkdir($directory, 0750, true) && !is_dir($directory)) {
+            return 'Le service est momentanément indisponible. Réessayez dans quelques minutes.';
         }
         $now = time();
 
         $refused = null;
-        self::update(self::DIR . '/ip-' . substr(hash('sha256', $ip . '|' . date('Y-m-d')), 0, 24) . '.json', static function (array $hits) use ($limits, $now, &$refused): ?array {
+        self::update($directory . '/ip-' . substr(hash('sha256', $ip . '|' . date('Y-m-d')), 0, 24) . '.json', static function (array $hits) use ($limits, $now, &$refused): ?array {
             $recent = array_filter($hits, static fn (int $t): bool => $t > $now - 600);
             if (count($recent) >= $limits['per_ip_10min']) {
                 $refused = 'Vous avez posé beaucoup de questions en peu de temps. Patientez quelques minutes avant de continuer.';
@@ -41,7 +41,7 @@ final class RateLimiter
         }
 
         // Plafond du site, compté seulement pour les questions acceptées par adresse
-        $site = self::update(self::DIR . '/site-' . date('Y-m-d') . '.json', static function (array $hits) use ($limits): ?array {
+        $site = self::update($directory . '/site-' . date('Y-m-d') . '.json', static function (array $hits) use ($limits): ?array {
             return count($hits) >= $limits['site_day'] ? null : $hits;
         }, $now);
         if ($site === false) {
@@ -50,7 +50,7 @@ final class RateLimiter
 
         // Nettoyage des compteurs des jours précédents
         if (random_int(1, 50) === 1) {
-            foreach (glob(self::DIR . '/*.json') ?: [] as $file) {
+            foreach (glob($directory . '/*.json') ?: [] as $file) {
                 if (filemtime($file) < $now - 2 * 86400) {
                     @unlink($file);
                 }

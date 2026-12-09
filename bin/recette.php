@@ -147,7 +147,8 @@ try {
     fclose($socket);
     define('PORT', $port);
     $nul = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
-    $serveur = proc_open(array_merge($php, ['-d', 'session.save_path=' . $isole . '/sessions', '-S', '127.0.0.1:' . PORT, '-t', 'public']),
+    $serveur = proc_open(array_merge($php, ['-d', 'session.save_path=' . $isole . '/sessions', '-d', 'upload_max_filesize=10M',
+        '-d', 'post_max_size=20M', '-S', '127.0.0.1:' . PORT, '-t', 'public']),
         [1 => ['file', $nul, 'w'], 2 => ['file', $nul, 'w']], $pipesServeur, $root, $env);
     $pret = false;
     for ($i = 0; $i < 50 && !$pret; $i++) {
@@ -1613,6 +1614,7 @@ try {
         '/gestion/depenses/' => ['admin', 'comptable'],
         '/gestion/api/finance/depenses/' => ['admin', 'comptable'],
         '/gestion/parametres/' => ['admin'],
+        '/gestion/tests-orientation/' => ['admin'],
         '/gestion/parametres/horaires/' => ['admin'],
         '/gestion/parametres/equipe-vitrine/' => ['admin'],
         '/gestion/prospects/' => ['admin', 'prospection', 'commerciale'],
@@ -1841,6 +1843,56 @@ try {
     $verifier('Profil', 'Le nouveau mot de passe permet la connexion et l’ancien est refusé', $r['code'] === 303
         && $chemin($ancien['location']) === '/connexion/' && $chemin($reconnexion['location']) === '/mon-espace/'
         && $login->get($profilClient)['code'] === 200, 'nouvelle connexion');
+
+    $orientationBrowser = $navigateur('tests-orientation');
+    $validForm = [];
+    foreach (['filiere' => 'quelle-filiere', 'secteur' => 'quel-secteur', 'metier' => 'quel-metier'] as $kind => $slug) {
+        $path = '/tests-orientation/' . $kind . '/';
+        $entry = $orientationBrowser->get('/' . $slug . '/');
+        $formPage = $orientationBrowser->get($path);
+        preg_match('/name="_csrf" value="([^"]+)"/', $formPage['body'], $token);
+        preg_match('/name="nonce" value="([^"]+)"/', $formPage['body'], $nonce);
+        $validForm = ['_csrf' => $token[1] ?? '', 'nonce' => $nonce[1] ?? '', 'name' => 'Orientation Recette',
+            'phone' => '77 000 00 10', 'stage' => 'Lycée', 'privacy' => '1', 'answers[0]' => '0',
+            'answers[1]' => '0', 'answers[2]' => '2', 'answers[3]' => 'skip', 'answers[4]' => '2'];
+        $submitted = $orientationBrowser->post($path, $validForm, false);
+        $resultPage = $orientationBrowser->get($path . '?bilan=1');
+        $verifier('TESTS', 'Orientation : parcours ' . $kind, str_contains($entry['body'], $path) && $submitted['code'] === 303
+            && str_contains($resultPage['body'], 'Vos pistes à explorer') && str_contains($resultPage['body'], 'Sciences et numérique')
+            && !str_contains($resultPage['body'], '+221770000010'), (string) $submitted['code']);
+    }
+    $uploads = $orientationBrowser->get('/tests-orientation/filiere/');
+    preg_match('/name="nonce" value="([^"]+)"/', $uploads['body'], $uploadNonce);
+    $validForm['nonce'] = $uploadNonce[1] ?? '';
+    $large = $isole . '/uploads/trop-grand.pdf';
+    file_put_contents($large, "%PDF-1.4\n" . str_repeat(' ', 3 * 1024 * 1024));
+    $invalid = $orientationBrowser->post('/tests-orientation/filiere/', $validForm + ['document' => new CURLFile($large, 'application/pdf')], false);
+    $verifier('TESTS', 'Le PDF de plus de 3 Mo est refusé', $invalid['code'] === 422 && str_contains($invalid['body'], '3 Mo'), (string) $invalid['code']);
+    $imageFile = $root . '/docs/recette-vitrine/amina.webp';
+    $largeImage = $isole . '/uploads/trop-grande.webp';
+    file_put_contents($largeImage, file_get_contents($imageFile) . str_repeat(' ', 10 * 1024 * 1024));
+    $oversized = $orientationBrowser->post('/tests-orientation/filiere/', $validForm + ['image' => new CURLFile($largeImage, 'image/webp')], false);
+    $verifier('TESTS', 'L’image de plus de 10 Mo est refusée', $oversized['code'] === 422 && str_contains($oversized['body'], '10 Mo'), (string) $oversized['code']);
+    $wav = $isole . '/uploads/note.wav';
+    $silence = str_repeat("\0", 800);
+    file_put_contents($wav, 'RIFF' . pack('V', 36 + strlen($silence)) . 'WAVEfmt ' . pack('VvvVVvv', 16, 1, 1, 8000, 8000, 1, 8)
+        . 'data' . pack('V', strlen($silence)) . $silence);
+    $mixedForm = array_replace($validForm, ['answers[0]' => '', 'answers[1]' => '', 'written[1]' => 'Informatique et mathématiques']);
+    $submitted = $orientationBrowser->post('/tests-orientation/filiere/', $mixedForm + [
+        'image' => new CURLFile($imageFile, 'image/webp'), 'audio0' => new CURLFile($wav, 'audio/wav'),
+    ], false);
+    $idTest = (int) $db->query('SELECT MAX(id) FROM orientation_tests')->fetchColumn();
+    $list = $nav['admin']->get('/gestion/tests-orientation/?type=filiere');
+    $detail = $nav['admin']->get('/gestion/tests-orientation/' . $idTest . '/');
+    $piecePath = '/gestion/tests-orientation/' . $idTest . '/piece/image/';
+    $adminImage = $nav['admin']->get($piecePath);
+    $deniedImage = $nav['conseillerA']->get($piecePath);
+    $verifier('TESTS', 'Registre, téléphone et pièce réservés à l’administration', $submitted['code'] === 303
+        && str_contains($list['body'], '+221770000010') && str_contains($detail['body'], 'Rappel non autorisé')
+        && $adminImage['body'] === file_get_contents($imageFile) && $deniedImage['code'] === 403
+        && str_contains($detail['body'], 'Informatique et mathématiques')
+        && $nav['admin']->get('/gestion/tests-orientation/' . $idTest . '/piece/audio0/')['body'] === file_get_contents($wav)
+        && !str_contains($orientationBrowser->get('/gestion/tests-orientation/')['body'], '+221770000010'), (string) $deniedImage['code']);
 
     $code = array_filter($resultats, static fn (array $r): bool => !$r[2]) === [] ? 0 : 1;
 } catch (Throwable $exception) {

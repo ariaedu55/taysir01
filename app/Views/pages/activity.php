@@ -12,12 +12,18 @@ use App\Controllers\ActivityController;
 [$visual, $action] = $page['hero'];
 $cover = asset('images/activities/' . $visual);
 [$asideKicker, $asideTitle, $asideText, $asideActions] = $page['aside'];
+$action = ($page['action'] ?? '') ?: $action;
+$asideTitle = $page['asideHeading'] ?? $asideTitle;
+$asideText = $page['asideLead'] ?? $asideText;
+if (array_key_exists('videoId', $page)) {
+    $page['video'] = $page['videoId'] !== '' ? [$page['videoId'], $page['videoTitle'], $page['videoSource']] : [];
+}
 ?>
 <main id="contenu" class="activity-page">
     <?php partial('institution-hero', [
         'title' => $page['title'],
-        'image' => $cover . '.webp',
-        'portrait' => $cover . '-portrait.webp',
+        'image' => !empty($page['banner']) ? media_url($page['banner']) : $cover . '.webp',
+        'portrait' => !empty($page['banner']) ? media_url($page['banner']) : $cover . '-portrait.webp',
         'context' => $page['group'],
         'lead' => $page['lead'],
         'trail' => [],

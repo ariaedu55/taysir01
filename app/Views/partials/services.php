@@ -31,10 +31,11 @@ $barcode = static function (string $seed): string {
 };
 $cloud = '<svg viewBox="0 0 200 80" aria-hidden="true"><path d="M44 70h118c18 0 30-11 30-25s-12-25-28-25c-3 0-6 0-9 1C149 9 136 2 120 2c-18 0-33 11-37 26-4-2-9-3-14-3-16 0-29 11-30 25C26 52 14 58 14 64c0 3 12 6 30 6z"/></svg>';
 $services = config('site.services');
+$editorial = \App\Models\HomeContent::get();
 $headingId = isset($destination) ? 'accompagnement' : 'etapes-titre';
 $intro = isset($destination)
     ? "Un seul interlocuteur, de votre choix de formation jusqu’à votre arrivée {$destination}."
-    : 'Un seul interlocuteur, du choix de la formation jusqu’à votre arrivée. Chaque étape est préparée avec vous.';
+    : $editorial['journeyIntro'];
 ?>
 <section class="journey" aria-labelledby="<?= e($headingId) ?>" data-journey-section>
     <span class="journey-cloud cloud-1" aria-hidden="true" data-parallax="0.18"><?= $cloud ?></span>
@@ -43,7 +44,7 @@ $intro = isset($destination)
 
     <div class="wrap journey-head">
         <p class="kicker" data-reveal="up">Accompagnement</p>
-        <h2 id="<?= e($headingId) ?>" data-split>Votre parcours, <em>étape par étape</em></h2>
+        <h2 id="<?= e($headingId) ?>" data-split><?= e($editorial['journeyTitle']) ?> <em><?= e($editorial['journeyAccent']) ?></em></h2>
         <p class="journey-intro" data-reveal="up" style="--delay: 250ms"><?= e($intro) ?></p>
     </div>
 
@@ -81,13 +82,18 @@ $intro = isset($destination)
                 <?php
                 $number = str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT);
                 [$variant, $action, $symbol] = $journeyCards[$path] ?? ['', 'En savoir plus', $plane];
+                $step = $editorial['journeySteps'][$i] ?? [];
+                $name = $step['name'] ?? $name;
+                $text = $step['description'] ?? $text;
+                $action = ($step['action'] ?? '') ?: $action;
+                $art = !empty($step['image']) ? media_url($step['image']) : ($variant !== '' ? asset('images/journey/' . $variant . '.webp') : null);
                 ?>
                 <li class="journey-step <?= $i % 2 === 0 ? 'is-left' : 'is-right' ?>" data-step>
                     <span class="route-node" data-reveal="pop" aria-hidden="true"><span><?= $number ?></span></span>
                     <a class="pass <?= $variant === '' ? '' : 'pass--' . e($variant) ?>" data-reveal="pass" href="<?= e(legacy_url($path)) ?>">
-                        <?php if ($variant !== ''): ?>
+                        <?php if ($art): ?>
                             <span class="pass-art" aria-hidden="true">
-                                <img src="<?= e(asset('images/journey/' . $variant . '.webp')) ?>" alt="" loading="lazy" decoding="async">
+                                <img src="<?= e($art) ?>" alt="" loading="lazy" decoding="async">
                             </span>
                         <?php endif; ?>
                         <div class="pass-content">

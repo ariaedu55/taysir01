@@ -30,11 +30,7 @@ final class DestinationController extends Controller
     public function show(string $slug): void
     {
         $destination = Destination::find($slug) ?? $this->abort(404);
-        $guide = config('destination-guides.' . $slug, []);
-        $updatedSections = $guide[4] ?? [];
-        foreach ($destination['sections'] as $index => $section) {
-            $destination['sections'][$index]['html'] = $updatedSections[$section['title']] ?? $section['html'];
-        }
+        $guide = Destination::guide($destination);
         // 3 suggestions : une rangée complète de cartes d’embarquement (docs/cartes-voyage.md)
         $others = Destination::others($destination, 3);
 
@@ -46,7 +42,7 @@ final class DestinationController extends Controller
             'description' => Destination::summary($destination),
             'canonical' => url('/' . $slug . '/'),
             'heroHeader' => true,
-            'styles' => ['css/destination.css', 'css/institutions.css', 'css/journey.css'],
+            'styles' => ['css/destination.css', 'css/content.css', 'css/institutions.css', 'css/journey.css'],
             'scripts' => ['js/destination.js', 'js/journey.js'],
             'photoCredits' => Destination::photoCredits([$destination, ...$others]),
         ]);

@@ -335,7 +335,7 @@
                 if (finished) return;
                 finished = true;
                 if (holdForVoice && voiceEnabled && pendingText && voiceTicket && !panel.hidden && !errorText) {
-                    view.statusText.textContent = 'Préparation de la voix d’Alia';
+                    view.statusText.textContent = 'Préparation de la voix d’Awa';
                     try {
                         const body = new FormData();
                         body.append('_csrf', csrf);

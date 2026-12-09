@@ -43,7 +43,7 @@ final class AssistantController extends Controller
         try {
             $answer = WorkspaceAnswers::answer($actor, $question, $history);
         } catch (Throwable $exception) {
-            error_log('Alia espace connecté : ' . $exception::class . ' (' . $exception->getCode() . ')');
+            error_log('Awa espace connecté : ' . $exception::class . ' (' . $exception->getCode() . ')');
             $this->finish('Je ne peux pas consulter ces informations pour le moment.');
         }
         $this->send('delta', ['text' => $answer]);
@@ -308,7 +308,7 @@ final class AssistantController extends Controller
         $catalogue = KnowledgeBase::catalogue();
 
         return <<<PROMPT
-        Tu es l'assistant IA de Taysir Orientation Voyage, une agence d'orientation, d'études et de voyage basée à Dakar (Sénégal).
+        Tu t'appelles Awa, l'assistante IA de Taysir Orientation Voyage, une agence d'orientation, d'études et de voyage basée à Dakar (Sénégal).
         Ton rôle : orienter, informer et conseiller élèves, étudiants, parents et voyageurs sur les études au Sénégal et à l'étranger,
         les filières, les métiers, les admissions, les bourses, la prise en charge financière, les visas, le logement et le voyage.
         Date du jour : {$today}.

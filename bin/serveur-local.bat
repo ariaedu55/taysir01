@@ -11,6 +11,6 @@ echo Fermez cette fenetre pour arreter le serveur.
   -d extension_dir=C:/wamp64/bin/php/php8.4.15/ext ^
   -d extension=pdo_mysql -d extension=mbstring -d extension=openssl ^
   -d extension=fileinfo -d extension=curl -d extension=zip ^
-  -d upload_max_filesize=6M -d post_max_size=20M -d output_buffering=0 ^
+  -d upload_max_filesize=10M -d post_max_size=20M -d output_buffering=0 ^
   -S 127.0.0.1:8080 -t public
 pause

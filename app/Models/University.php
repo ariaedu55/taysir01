@@ -22,19 +22,29 @@ final class University
     ];
 
     /** @return list<array> */
-    public static function all(): array
+    public static function all(bool $includeHidden = false): array
     {
-        return array_map(static fn (array $u): array => $u + ['former' => null], config('universities'));
+        return array_map(static fn (array $u): array => $u + ['former' => null],
+            ShowcaseContent::entries('universites', config('universities'), $includeHidden));
     }
 
-    public static function find(string $slug): ?array
+    public static function find(string $slug, bool $includeHidden = false): ?array
     {
-        foreach (self::all() as $university) {
+        foreach (self::all($includeHidden) as $university) {
             if ($university['slug'] === $slug) {
                 $file = BASE_PATH . '/database/content/universities/' . $slug . '.php';
                 $content = is_file($file) ? require $file : [];
 
-                return $university + $content + ['intro' => '', 'sections' => [], 'links' => []];
+                $full = $university + $content + ['intro' => '', 'sections' => [], 'links' => [], 'gallery' => []];
+                foreach (self::LINK_LABELS as $key => $label) {
+                    if (array_key_exists($key, $university)) {
+                        unset($full['links'][$key]);
+                        if ($university[$key] !== '') {
+                            $full['links'][$key] = $key === 'email' ? 'mailto:' . $university[$key] : $university[$key];
+                        }
+                    }
+                }
+                return $full;
             }
         }
 
@@ -49,7 +59,7 @@ final class University
 
     public static function imageUrl(array $university): string
     {
-        return media_url($university['image']);
+        return !empty($university['image']) ? media_url($university['image']) : asset('images/institutions/ucad.webp');
     }
 
     /** « à l’UCAD » : préposition et article devant le sigle. */
