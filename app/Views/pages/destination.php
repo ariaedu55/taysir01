@@ -20,7 +20,7 @@ $distance = Destination::distanceLabel($d);
 ?>
 <main id="contenu" class="country">
     <?php partial('institution-hero', [
-        'title' => 'Partir ' . $d['in'],
+        'title' => 'Étudier ' . $d['in'],
         'image' => $image,
         'portrait' => Destination::guideImageUrl($d, true),
         'context' => $d['region'],

@@ -15,6 +15,30 @@
  * @var bool|null     $heroHeader   true si la page commence par un bandeau sombre : l'en-tête se pose dessus, en blanc
  */
 $siteName = config('site.name');
+$canonicalPath = isset($canonical) ? substr($canonical, strlen(\App\Core\Router::basePath())) : null;
+$seoPages = config('seo');
+$pageSeo = $seoPages[$canonicalPath] ?? null;
+$seoTitle = $pageSeo[0] ?? $documentTitle ?? (isset($title) ? $title . ' — ' . $siteName : $siteName);
+$seoDescription = $pageSeo[1] ?? $description ?? 'Taysir Orientation Voyage accompagne vos études au Sénégal et à l’étranger et vous aide à préparer votre voyage.';
+$canonicalUrl = $canonicalPath !== null ? absolute_url($canonicalPath) : null;
+$shareImage = $ogImage ?? asset('images/brand/logo-navy.webp');
+if (str_starts_with($shareImage, '/')) {
+    $shareImage = absolute_url(substr($shareImage, strlen(\App\Core\Router::basePath())));
+}
+$organization = $canonicalPath === '/' ? [
+    '@context' => 'https://schema.org',
+    '@type' => 'LocalBusiness',
+    '@id' => absolute_url('/#taysir'),
+    'name' => $siteName,
+    'url' => $canonicalUrl,
+    'telephone' => config('site.contact.phone'),
+    'address' => [
+        '@type' => 'PostalAddress',
+        'streetAddress' => config('site.contact.address'),
+        'addressLocality' => 'Dakar',
+        'addressCountry' => 'SN',
+    ],
+] : null;
 ?>
 <!doctype html>
 <html lang="fr">
@@ -22,20 +46,25 @@ $siteName = config('site.name');
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#ffffff">
-    <meta name="description" content="<?= e($description ?? 'Taysir Orientation Voyage accompagne vos études au Sénégal et à l’étranger et vous aide à préparer votre voyage.') ?>">
-    <title><?= e($documentTitle ?? (isset($title) ? $title . ' — ' . $siteName : $siteName)) ?></title>
+    <meta name="description" content="<?= e($seoDescription) ?>">
+    <title><?= e($seoTitle) ?></title>
     <link rel="icon" href="<?= e(asset('images/brand/logo-navy.webp')) ?>">
     <?php if (isset($robots)): ?>
         <meta name="robots" content="<?= e($robots) ?>">
     <?php endif; ?>
-    <?php if (isset($canonical)): ?>
-        <link rel="canonical" href="<?= e($canonical) ?>">
+    <?php if ($canonicalUrl !== null): ?>
+        <link rel="canonical" href="<?= e($canonicalUrl) ?>">
+        <meta property="og:url" content="<?= e($canonicalUrl) ?>">
+        <meta property="og:site_name" content="<?= e($siteName) ?>">
+        <meta property="og:type" content="<?= isset($article) && $article['type'] !== 'ecole' ? 'article' : 'website' ?>">
+        <meta property="og:locale" content="fr_SN">
+        <meta property="og:title" content="<?= e($seoTitle) ?>">
+        <meta property="og:description" content="<?= e($seoDescription) ?>">
+        <meta property="og:image" content="<?= e($shareImage) ?>">
+        <meta name="twitter:card" content="summary">
     <?php endif; ?>
-    <meta property="og:site_name" content="<?= e($siteName) ?>">
-    <meta property="og:title" content="<?= e($title ?? $siteName) ?>">
-    <meta property="og:description" content="<?= e($description ?? '') ?>">
-    <?php if (isset($ogImage)): ?>
-        <meta property="og:image" content="<?= e($ogImage) ?>">
+    <?php if ($organization !== null): ?>
+        <script type="application/ld+json"><?= json_encode($organization, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
     <?php endif; ?>
     <script>document.documentElement.classList.add('js');</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">

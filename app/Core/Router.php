@@ -90,6 +90,10 @@ final class Router
             $path = substr($path, 0, -strlen('index.php'));
         }
 
+        if (preg_match('~^/(?:gestion|admin|mon-espace|connexion|inscription|mot-de-passe-oublie|reinitialiser-mot-de-passe|tests-orientation)(?:/|$)|^/rendez_vous_orientation/(?:confirmation|annuler|creneaux)(?:/|$)~', $path)) {
+            header('X-Robots-Tag: noindex');
+        }
+
         // Adresses terminées par « / », comme sur l'ancien site WordPress : une seule adresse par page.
         if ($method === 'GET' && !str_ends_with($path, '/') && !str_contains(basename($path), '.')) {
             $query = parse_url($uri, PHP_URL_QUERY);

@@ -44,6 +44,13 @@ use App\Models\University;
 
 /** @var App\Core\Router $router */
 
+$sitemapPaths = [
+    '/', '/equipe/', '/destination/', '/universites/', '/apres-le-bac/', '/metiers/',
+    '/formations-profesionnelles/', '/blog/', '/rendez_vous_orientation/', '/about-us/',
+    '/contact/', '/faq/', '/temoignage/', '/avis-etudiants/',
+];
+$router->get('/robots.txt', [\App\Controllers\SeoController::class, 'robots']);
+
 $router->get('/', [HomeController::class, 'index']);
 $router->get('/equipe', [\App\Controllers\PublicTeamController::class, 'index']);
 $router->get('/equipe/photo/{id}', [\App\Controllers\PublicTeamController::class, 'photo']);
@@ -54,6 +61,7 @@ $router->get('/destination', [DestinationController::class, 'index']);
 $router->redirect('/destinations', '/destination/');
 foreach (Destination::all() as $country) {
     $slug = $country['slug'];
+    $sitemapPaths[] = '/' . $slug . '/';
     $router->get('/' . $slug, static fn () => (new DestinationController())->show($slug));
     foreach ($country['aliases'] as $alias) {
         $router->redirect('/' . $alias, '/' . $slug . '/');
@@ -64,6 +72,7 @@ foreach (Destination::all() as $country) {
 $router->get('/universites', [UniversityController::class, 'index']);
 foreach (University::all() as $university) {
     $universitySlug = $university['slug'];
+    $sitemapPaths[] = '/' . $universitySlug . '/';
     $router->get('/' . $universitySlug, static fn () => (new UniversityController())->show($universitySlug));
 }
 
@@ -80,9 +89,11 @@ $router->get('/formations-profesionnelles', [ArticleController::class, 'schools'
 $router->get('/blog', [ArticleController::class, 'blog']);
 foreach (Sector::all() as $sector) {
     $sectorSlug = $sector['slug'];
+    $sitemapPaths[] = '/' . $sectorSlug . '/';
     $router->get('/' . $sectorSlug, static fn () => (new ArticleController())->sector($sectorSlug));
 }
 foreach (array_keys(OrientationController::PAGES) as $orientationSlug) {
+    $sitemapPaths[] = '/' . $orientationSlug . '/';
     $router->get('/' . $orientationSlug, static fn () => (new OrientationController())->show($orientationSlug));
 }
 
@@ -110,6 +121,7 @@ $router->redirect('/suivre-son-dossier', '/mon-espace/');
 // formulaire réservé aux comptes connectés ; rendez-vous ouvert à tous.
 foreach (ServiceRequest::services() as $service) {
     $serviceSlug = $service['slug'];
+    $sitemapPaths[] = '/' . $serviceSlug . '/';
     $router->get('/' . $serviceSlug, static fn () => (new ServiceController())->show($serviceSlug));
     $router->post('/' . $serviceSlug, static fn () => (new ServiceController())->store($serviceSlug), ['auth']);
 }
@@ -133,6 +145,7 @@ $router->get('/mon-espace/demandes/{reference}/recus/{number}', [ClientRequests:
 // Offres et activités (voir docs/offres-activites.md).
 foreach (ActivityController::pages() as $activity) {
     $activitySlug = $activity['slug'];
+    $sitemapPaths[] = '/' . $activitySlug . '/';
     $router->get('/' . $activitySlug, static fn () => (new ActivityController())->show($activitySlug));
 }
 
@@ -338,12 +351,18 @@ $router->post('/admin/equipe/{id}', [GestionEquipe::class, 'update'], ['auth', '
 // Articles (fiches métiers, écoles, offres…) à la racine, comme sur WordPress (/medecin/, /unipro-d/).
 // Déclarés en dernier : une page existante n'est jamais masquée par un article de même adresse.
 // Si la base est indisponible, le reste du site continue de fonctionner sans les articles.
+$articleRoutesAvailable = true;
+$router->get('/sitemap.xml', static function () use (&$sitemapPaths, &$articleRoutesAvailable): void {
+    \App\Controllers\SeoController::sitemap($sitemapPaths, $articleRoutesAvailable);
+});
 try {
     foreach (Article::slugs() as $articleSlug) {
         if (!$router->has('/' . $articleSlug)) {
             $router->get('/' . $articleSlug, static fn () => (new ArticleController())->show($articleSlug));
+            $sitemapPaths[] = '/' . $articleSlug . '/';
         }
     }
 } catch (PDOException $exception) {
+    $articleRoutesAvailable = false;
     error_log('Articles indisponibles : ' . $exception->getMessage());
 }

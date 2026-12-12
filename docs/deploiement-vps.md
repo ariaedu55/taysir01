@@ -10,6 +10,16 @@ Sauvegarder la base de production, publier les modifications sur `main`, appliqu
 
 La recette WAMP a validé 325 contrôles. La sauvegarde SQL de production a été créée et vérifiée avant déploiement. Le nouveau parcours accepte des images de 10 Mo avec une limite globale de requête de 20 Mo.
 
+### Résultat
+
+Le commit `2a99040` est sur GitHub et en production. Les migrations 035 et 036 ont été appliquées et PHP-FPM est actif. Les pages publiques, les trois tests et leurs ressources répondent en HTTPS. Awa a répondu à une question publique fictive et la route vocale des tests a renvoyé un WAV valide. Les éditeurs et le registre des tests exigent une connexion. Le fichier `.env` est protégé. Les parcours avec écriture ont été vérifiés sur la base de recette WAMP.
+
+## Mise en production du référencement
+
+### Plan
+
+Publier les réglages SEO sur `main`, sauvegarder la base avant le déploiement, puis contrôler les URL canoniques, le sitemap et les directives d’indexation sur le VPS.
+
 ## Publication des mises à jour de gestion
 
 ### Plan

@@ -9,7 +9,7 @@ final class HomeContent
     public const TEXT = [
         'heroTitle' => 'Votre avenir s’écrit',
         'pathsTitle' => 'Étudier ou voyager,', 'pathsAccent' => 'nous traçons la route.',
-        'pathsIntro' => 'De la première question au premier jour sur le campus, nous guidons chaque élève, étudiant et voyageur vers',
+        'pathsIntro' => 'Depuis Dakar, nous accompagnons votre orientation scolaire et vos projets d’études au Sénégal ou à l’étranger, pour vous guider vers',
         'pathsHighlight' => 'le bon choix, au bon endroit, au bon moment.',
         'journeyTitle' => 'Votre parcours,', 'journeyAccent' => 'étape par étape',
         'journeyIntro' => 'Un seul interlocuteur, du choix de la formation jusqu’à votre arrivée. Chaque étape est préparée avec vous.',
