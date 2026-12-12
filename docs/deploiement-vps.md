@@ -20,6 +20,10 @@ Le commit `2a99040` est sur GitHub et en production. Les migrations 035 et 036 o
 
 Publier les réglages SEO sur `main`, sauvegarder la base avant le déploiement, puis contrôler les URL canoniques, le sitemap et les directives d’indexation sur le VPS.
 
+### Résultat
+
+Le code SEO du commit `0ffc6de` a été déployé le 12 décembre 2026. La sauvegarde SQL compressée a été vérifiée avant la mise à jour. La base était à jour et PHP-FPM est actif. En production, le sitemap répertorie 138 URL uniques et six pages publiques de référence ont renvoyé une URL canonique HTTPS correcte. La connexion porte l’en-tête `noindex`, la gestion exige une connexion et l’ancienne URL de la France redirige en 301.
+
 ## Publication des mises à jour de gestion
 
 ### Plan
